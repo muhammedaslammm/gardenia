@@ -5,6 +5,8 @@ const Schema = new mongoose.Schema({
   stage: { type: String },
   start_time: { type: Date },
   end_time: { type: Date },
+  before_buffer_minutes: { type: Number, min: 0, max: 1440, default: 120 },
+  after_buffer_minutes: { type: Number, min: 0, max: 1440, default: 120 },
   requester_name: { type: String },
   phone_number_1: { type: Number },
   phone_number_2: { type: Number },

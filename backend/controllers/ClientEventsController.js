@@ -127,8 +127,12 @@ export const getDateDetails = async (req, res) => {
           minihall_block_stat: 1,
           "events.start_time": 1,
           "events.end_time": 1,
+          "events.before_buffer_minutes": 1,
+          "events.after_buffer_minutes": 1,
           "blocks.start_time": 1,
           "blocks.end_time": 1,
+          "blocks.before_buffer_minutes": 1,
+          "blocks.after_buffer_minutes": 1,
         },
       },
     ]);

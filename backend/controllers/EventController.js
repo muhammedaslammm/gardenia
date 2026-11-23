@@ -1,16 +1,20 @@
 import EventDate from "../models/DateModel.js";
 import Event from "../models/EventModel.js";
 import User from "../models/UserModel.js";
-import handleDayEvent from "../utils/handleDayEvent.js";
 import getData from "../utils/getData.js";
 import mongoose from "mongoose";
-import getDateUpdate from "../utils/getDateUpdate.js";
-import getCancellationStat from "../utils/getCancellationStat.js";
 import CancelEventModel from "../models/CancelEventModel.js";
 import ExcelJS from "exceljs";
 import dayjs from "dayjs";
 import Block from "../models/BlockModal.js";
-import BookingSettings from "../models/BookingSettingsModel.js";
+import {
+  checkEventAvailability,
+  getBufferDefaults,
+  getOccupiedEventWindow,
+  intervalsOverlap,
+  refreshDateBlocks,
+  refreshDateEventStats,
+} from "../services/availabilityService.js";
 import {
   sendEventCancellationNotification,
   sendEventCreationNotification,
@@ -48,59 +52,56 @@ export const createEvent = async (req, res) => {
         .status(400)
         .json({ message: "Paid amount cannot be more than total amount" });
 
-    // UI may submit durations in hours; normalize and validate on the server.
-    const settings = await BookingSettings.findOne();
-    const hallDefaults = settings?.hallBuffers?.[client_data.stage] || {
+    // UI submits buffer durations in hours. Store the applied values in minutes.
+    const hallDefaults = await getBufferDefaults();
+    const selectedDefaults = hallDefaults[client_data.stage] || {
       beforeMinutes: 120,
       afterMinutes: 120,
     };
     const parseBuffer = (hours, fallback, field) => {
-      if (hours === undefined || hours === null || hours === "")
-        return fallback;
+      if (hours === undefined || hours === null || hours === "") return fallback;
       const numericHours = Number(hours);
       const minutes = numericHours * 60;
       if (
-        !Number.isFinite(numericHours) ||
-        numericHours < 0 ||
-        minutes > 1440 ||
-        !Number.isInteger(minutes)
+        !Number.isFinite(numericHours) || numericHours < 0 ||
+        minutes > 1440 || !Number.isInteger(minutes)
       ) {
-        throw new Error(
+        const error = new Error(
           `${field} must be a non-negative hour value in 15-minute increments, up to 24 hours`,
         );
+        error.statusCode = 400;
+        throw error;
       }
       return minutes;
     };
     const before_buffer_minutes = parseBuffer(
       client_data.before_buffer_hours,
-      hallDefaults.beforeMinutes,
+      selectedDefaults.beforeMinutes,
       "Before buffer",
     );
     const after_buffer_minutes = parseBuffer(
       client_data.after_buffer_hours,
-      hallDefaults.afterMinutes,
+      selectedDefaults.afterMinutes,
       "After buffer",
     );
 
     let new_event = getData(
-      {
-        ...client_data,
-        before_buffer_minutes,
-        after_buffer_minutes,
-      },
+      { ...client_data, before_buffer_minutes, after_buffer_minutes },
       staff,
     );
 
-    let day_result = await handleDayEvent(
-      new_event.date,
-      new_event.stage,
-      new_event.start_time,
-      new_event.end_time,
-    );
-
-    if (day_result?.message) {
-      return res.status(409).json({ message: day_result.message });
+    const availability = await checkEventAvailability({
+      date: new_event.date,
+      stage: new_event.stage,
+      start_time: new_event.start_time,
+      end_time: new_event.end_time,
+      before_buffer_minutes: new_event.before_buffer_minutes,
+      after_buffer_minutes: new_event.after_buffer_minutes,
+    });
+    if (!availability.available) {
+      return res.status(409).json({ message: availability.message });
     }
+    const day_result = availability.stats;
 
     let event = await Event.create(new_event);
 
@@ -130,211 +131,86 @@ export const createEvent = async (req, res) => {
       event_date.events.push(event._id);
       event_date.mainhall_stat = day_result.mainhall_stat;
       event_date.minihall_stat = day_result.minihall_stat;
-      event_date.mainhall_block_stat = day_result.mainhall_block_stat;
-      event_date.minihall_block_stat = day_result.minihall_block_stat;
       await event_date.save();
     }
 
-    if (event_date.blocks.length) {
-      await Promise.all(
-        event_date.blocks.map((item) =>
-          Block.updateOne(
-            {
-              _id: item,
-              start_time: {
-                $lt:
-                  new Date(new_event.end_time).getTime() +
-                  new_event.after_buffer_minutes * 60 * 1000,
-              },
-              end_time: {
-                $gt:
-                  new Date(new_event.start_time).getTime() -
-                  new_event.before_buffer_minutes * 60 * 1000,
-              },
-            },
-            { $set: { status: "freeze" } },
-          ),
-        ),
-      );
-    }
+    await refreshDateBlocks(new_event.date);
+    await refreshDateEventStats(new_event.date);
 
     void sendEventCreationNotification(event);
 
     return res.json({ message: "event created" });
   } catch (error) {
     console.log("error:", error.message);
-    const isBufferValidation = /buffer must be/.test(error.message);
+    const statusCode = error.statusCode || (/buffer must be/.test(error.message) ? 400 : 500);
     return res
-      .status(isBufferValidation ? 400 : 500)
+      .status(statusCode)
       .json({ message: error.message });
   }
 };
 
 export const updateEvent = async (req, res) => {
-  let { id } = req.params;
-  let { date } = req.query;
-  let { start_time, end_time, stage, ...rest } = req.body;
-  console.log("start time:", start_time);
-  console.log("end time:", end_time);
+  const { id } = req.params;
   try {
-    let day_start = new Date(`${date}T00:00:00.000Z`);
-    let day_end = new Date(`${date}T23:59:59.000Z`);
-
-    start_time = start_time ? new Date(start_time) : undefined;
-    end_time = end_time ? new Date(end_time) : undefined;
-
-    let matching_date = (
-      await EventDate.aggregate([
-        { $match: { date: { $gte: day_start, $lte: day_end } } },
-        {
-          $lookup: {
-            from: "events",
-            localField: "events",
-            foreignField: "_id",
-            as: "events",
-          },
-        },
-        {
-          $lookup: {
-            from: "blocks",
-            localField: "blocks",
-            foreignField: "_id",
-            as: "blocks",
-          },
-        },
-        {
-          $addFields: {
-            events: {
-              $filter: {
-                input: "$events",
-                as: "event",
-                cond: { $ne: ["$$event.cancelled", true] },
-              },
-            },
-          },
-        },
-        {
-          $addFields: {
-            blocks: {
-              $filter: {
-                input: "$blocks",
-                as: "block",
-                cond: { $ne: ["$$block.status", "freeze"] },
-              },
-            },
-          },
-        },
-        {
-          $project: {
-            date: 1,
-            mainhall_stat: 1,
-            minihall_stat: 1,
-            mainhall_block_stat: 1,
-            minihall_block_stat: 1,
-            "events._id": 1,
-            "events.date": 1,
-            "events.stage": 1,
-            "events.start_time": 1,
-            "events.end_time": 1,
-            "events.contact_details": 1,
-            "events.createdAt": 1,
-            "blocks._id": 1,
-            "blocks.start_time": 1,
-            "blocks.end_time": 1,
-            "blocks.stage": 1,
-          },
-        },
-      ])
-    )[0];
-
-    console.log("matching date:", matching_date._id);
-
-    if (!matching_date)
-      return res
-        .status(404)
-        .json({ message: "Updation Failed : Event Date not found" });
-
-    let matching_event = matching_date.events.find(
-      (ev) => ev._id.toString() === id,
-    );
-
-    if (!matching_event)
-      return res
-        .status(404)
-        .json({ message: "Updation Failed : Event not found" });
+    const matching_event = await Event.findById(id);
+    if (!matching_event || matching_event.cancelled) {
+      return res.status(404).json({ message: "Updation Failed : Event not found" });
+    }
 
     if (
       req.userRole === "staff" &&
       Date.now() >= new Date(matching_event.createdAt).setHours(24, 0, 0, 0)
-    )
-      return res
-        .status(403)
-        .json({ message: "Updation Failed : Permission Denied" });
+    ) {
+      return res.status(403).json({ message: "Updation Failed : Permission Denied" });
+    }
 
-    let date_events = matching_date.events.filter(
-      (ev) => ev._id.toString() !== id,
-    );
+    const { start_time, end_time, stage, ...rest } = req.body;
+    const nextStart = start_time ? new Date(start_time) : matching_event.start_time;
+    const nextEnd = end_time ? new Date(end_time) : matching_event.end_time;
+    const nextStage = stage || matching_event.stage;
+    const availabilityChanged = Boolean(start_time || end_time || stage);
 
-    let event_start_time = start_time || matching_event.start_time;
-    let event_end_time = end_time || matching_event.end_time;
-    let event_stage = stage || matching_event.stage;
+    const updateData = { ...rest };
+    if (start_time) updateData.start_time = nextStart;
+    if (end_time) updateData.end_time = nextEnd;
+    if (stage) updateData.stage = nextStage;
 
-    req.body.contact_details = matching_event.contact_details;
-
-    Object.entries(req.body).forEach(([key, value]) => {
-      if (
-        ["booker_name", "address", "phone_number_1", "phone_number_2"].includes(
-          key,
-        )
-      ) {
-        req.body.contact_details[key] = value;
-        delete req.body[key];
+    // Preserve and update the nested contact details using the existing form fields.
+    const contactDetails = matching_event.contact_details?.toObject?.() || { ...(matching_event.contact_details || {}) };
+    for (const key of ["booker_name", "address", "phone_number_1", "phone_number_2"]) {
+      if (Object.prototype.hasOwnProperty.call(updateData, key)) {
+        contactDetails[key] = updateData[key];
+        delete updateData[key];
       }
-    });
-
-    if ((stage || start_time || end_time) && date_events.length) {
-      if (
-        stage &&
-        stage === "main_hall" &&
-        date_events.find((ev) => ev.stage === stage)
-      )
-        return res.status(409).json({
-          message:
-            "Update Failed : Main Hall event already booked on this date",
-        });
-      let overlap = date_events.find(
-        (ev) =>
-          event_start_time <
-            new Date(ev.end_time).getTime() + 2 * 60 * 60 * 1000 &&
-          event_end_time >
-            new Date(ev.start_time).getTime() - 2 * 60 * 60 * 1000,
-      );
-      if (overlap)
-        return res.status(409).json({
-          message:
-            "Updation Failed : Provided time is overlapping an existing event time.",
-        });
     }
-    //
-    else if (start_time || end_time || stage) {
-      let result = await getDateUpdate(
-        event_stage,
-        event_start_time,
-        event_end_time,
-        matching_event.date,
-        matching_date.blocks,
-        matching_date.mainhall_block_stat,
-        matching_date.minihall_block_stat,
-      );
-
-      console.log("date stat:", result);
-      await EventDate.updateOne({ _id: matching_date._id }, { $set: result });
+    if (["booker_name", "address", "phone_number_1", "phone_number_2"].some((key) => Object.prototype.hasOwnProperty.call(req.body, key))) {
+      updateData.contact_details = contactDetails;
     }
-    let result = await Event.updateOne({ _id: id }, { $set: req.body });
+
+    if (availabilityChanged) {
+      const availability = await checkEventAvailability({
+        date: matching_event.date,
+        stage: nextStage,
+        start_time: nextStart,
+        end_time: nextEnd,
+        before_buffer_minutes: matching_event.before_buffer_minutes ?? 120,
+        after_buffer_minutes: matching_event.after_buffer_minutes ?? 120,
+        excludeEventId: matching_event._id,
+      });
+      if (!availability.available) {
+        return res.status(409).json({ message: availability.message });
+      }
+    }
+
+    await Event.updateOne({ _id: id }, { $set: updateData }, { runValidators: true });
+    if (availabilityChanged) {
+      await refreshDateBlocks(matching_event.date);
+      await refreshDateEventStats(matching_event.date);
+    }
     return res.json({ message: "Updation Successfull" });
   } catch (error) {
-    console.log("error:", error.message);
-    return res.status(500).json({ message: error.message });
+    console.log("event update error:", error.message);
+    return res.status(error.statusCode || 500).json({ message: error.message });
   }
 };
 
@@ -462,10 +338,18 @@ export const getSearch = async (req, res) => {
 export const deleteEvent = async (req, res) => {
   const { id } = req.params;
   try {
+    const event = await Event.findById(id).select("date");
+    if (!event) return res.status(404).json({ message: "Event not found" });
     await Event.deleteOne({ _id: id });
-    res.status(200).json({ message: "success" });
+    await EventDate.updateOne(
+      { date: { $gte: new Date(`${event.date}T00:00:00.000Z`), $lte: new Date(`${event.date}T23:59:59.999Z`) } },
+      { $pull: { events: id } },
+    );
+    await refreshDateBlocks(event.date);
+    await refreshDateEventStats(event.date);
+    return res.status(200).json({ message: "success" });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    return res.status(500).json({ message: error.message });
   }
 };
 
@@ -546,8 +430,6 @@ export const cancelEvent = async (req, res) => {
     let { username } = await User.findOne({ _id: req.userId }).select(
       "username",
     );
-    let stat = await getCancellationStat(event);
-
     await Event.findByIdAndUpdate(id, { $set: { cancelled: true } });
     let cancelled_data = await CancelEventModel.create({
       eventId: id,
@@ -570,7 +452,8 @@ export const cancelEvent = async (req, res) => {
       ),
       refunded_amount: cancelled_data.refundAmount,
     };
-    await EventDate.updateOne({ date: new Date(event.date) }, { $set: stat });
+    await refreshDateBlocks(event.date);
+    await refreshDateEventStats(event.date);
     void sendEventCancellationNotification(message_utils);
     return res.json({ message: "Event Cancelled" });
   } catch (error) {

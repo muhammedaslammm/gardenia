@@ -13,7 +13,6 @@ const getBlockMessage = (
   let isPast = date && date.isBefore(dayjs(), "day");
   let isToday = date && date.isSame(dayjs(), "day");
 
-  console.log("existing item:", existing_item);
   if (
     isToday ||
     isPast ||
@@ -27,14 +26,18 @@ const getBlockMessage = (
   } else if (mainhall_block_stat === 1 && minihall_block_stat === 1) {
     message.text =
       "Holding stage for events available for both Main and Mini Hall.";
-  } else if (!mainhall_block_stat && minihall_block_stat === 2) {
-    message.text = `Holding stage for events available only in Mini hall before ${dayjs(existing_item?.start_time).subtract(120, "minutes").format("hh:mm a")}`;
-  } else if (!mainhall_block_stat && minihall_block_stat === 3) {
-    message.text = `Holding stage for events only available in Mini hall after ${dayjs(existing_item?.end_time).add(120, "minutes").format("hh:mm a")}`;
-  } else if (mainhall_block_stat === 2 && minihall_block_stat === 2) {
-    message.text = `Holding stage for events in both Main hall and Mini Hall available - before ${dayjs(existing_item?.start_time).subtract(120, "minutes").format("hh:mm a")}`;
-  } else if (mainhall_block_stat === 3 && minihall_block_stat === 3) {
-    message.text = `Holding stage for events in both Main hall and Mini Hall available - after ${dayjs(existing_item?.end_time).add(120, "minutes").format("hh:mm a")}`;
+  } else if (existing_item && !mainhall_block_stat && minihall_block_stat === 2) {
+    const before = Number(existing_item.before_buffer_minutes ?? 120);
+    message.text = `Holding stage for events available only in Mini hall before ${dayjs(existing_item.start_time).subtract(before, "minutes").format("hh:mm a")}`;
+  } else if (existing_item && !mainhall_block_stat && minihall_block_stat === 3) {
+    const after = Number(existing_item.after_buffer_minutes ?? 120);
+    message.text = `Holding stage for events only available in Mini hall after ${dayjs(existing_item.end_time).add(after, "minutes").format("hh:mm a")}`;
+  } else if (existing_item && mainhall_block_stat === 2 && minihall_block_stat === 2) {
+    const before = Number(existing_item.before_buffer_minutes ?? 120);
+    message.text = `Holding stage for events in both Main hall and Mini Hall available - before ${dayjs(existing_item.start_time).subtract(before, "minutes").format("hh:mm a")}`;
+  } else if (existing_item && mainhall_block_stat === 3 && minihall_block_stat === 3) {
+    const after = Number(existing_item.after_buffer_minutes ?? 120);
+    message.text = `Holding stage for events in both Main hall and Mini Hall available - after ${dayjs(existing_item.end_time).add(after, "minutes").format("hh:mm a")}`;
   }
 
   return message;
