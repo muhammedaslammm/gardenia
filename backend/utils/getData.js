@@ -7,6 +7,8 @@ const getData = (client_data, staff) => {
     event_name,
     start_time,
     end_time,
+    before_buffer_minutes = 120,
+    after_buffer_minutes = 120,
     booker_name,
     address,
     phone_number_1,
@@ -24,6 +26,8 @@ const getData = (client_data, staff) => {
     event,
     start_time: new Date(start_time),
     end_time: new Date(end_time),
+    before_buffer_minutes: Number(before_buffer_minutes),
+    after_buffer_minutes: Number(after_buffer_minutes),
     event_name,
     contact_details: {
       booker_name,

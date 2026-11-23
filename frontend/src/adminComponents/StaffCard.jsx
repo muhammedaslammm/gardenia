@@ -29,7 +29,7 @@ const StaffCard = ({ user, refetch }) => {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ role: user.role }),
+        body: JSON.stringify({ blocked: !user.blocked }),
         credentials: "include",
       });
       setBlockLoading(false);
@@ -50,11 +50,7 @@ const StaffCard = ({ user, refetch }) => {
       setDeleteLoading(true);
       let response = await fetch(`${BACKEND_URL}/api/users/${user._id}`, {
         method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-        },
         credentials: "include",
-        body: JSON.stringify({ role: user.role }),
       });
       setDeleteLoading(false);
       let result = await response.json();

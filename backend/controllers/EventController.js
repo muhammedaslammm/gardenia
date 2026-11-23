@@ -10,6 +10,7 @@ import CancelEventModel from "../models/CancelEventModel.js";
 import ExcelJS from "exceljs";
 import dayjs from "dayjs";
 import Block from "../models/BlockModal.js";
+import BookingSettings from "../models/BookingSettingsModel.js";
 import {
   sendEventCancellationNotification,
   sendEventCreationNotification,
@@ -47,7 +48,48 @@ export const createEvent = async (req, res) => {
         .status(400)
         .json({ message: "Paid amount cannot be more than total amount" });
 
-    let new_event = getData(client_data, staff);
+    // UI may submit durations in hours; normalize and validate on the server.
+    const settings = await BookingSettings.findOne();
+    const hallDefaults = settings?.hallBuffers?.[client_data.stage] || {
+      beforeMinutes: 120,
+      afterMinutes: 120,
+    };
+    const parseBuffer = (hours, fallback, field) => {
+      if (hours === undefined || hours === null || hours === "")
+        return fallback;
+      const numericHours = Number(hours);
+      const minutes = numericHours * 60;
+      if (
+        !Number.isFinite(numericHours) ||
+        numericHours < 0 ||
+        minutes > 1440 ||
+        !Number.isInteger(minutes)
+      ) {
+        throw new Error(
+          `${field} must be a non-negative hour value in 15-minute increments, up to 24 hours`,
+        );
+      }
+      return minutes;
+    };
+    const before_buffer_minutes = parseBuffer(
+      client_data.before_buffer_hours,
+      hallDefaults.beforeMinutes,
+      "Before buffer",
+    );
+    const after_buffer_minutes = parseBuffer(
+      client_data.after_buffer_hours,
+      hallDefaults.afterMinutes,
+      "After buffer",
+    );
+
+    let new_event = getData(
+      {
+        ...client_data,
+        before_buffer_minutes,
+        after_buffer_minutes,
+      },
+      staff,
+    );
 
     let day_result = await handleDayEvent(
       new_event.date,
@@ -101,11 +143,13 @@ export const createEvent = async (req, res) => {
               _id: item,
               start_time: {
                 $lt:
-                  new Date(new_event.end_time).getTime() + 2 * 1000 * 60 * 60,
+                  new Date(new_event.end_time).getTime() +
+                  new_event.after_buffer_minutes * 60 * 1000,
               },
               end_time: {
                 $gt:
-                  new Date(new_event.start_time).getTime() - 2 * 1000 * 60 * 60,
+                  new Date(new_event.start_time).getTime() -
+                  new_event.before_buffer_minutes * 60 * 1000,
               },
             },
             { $set: { status: "freeze" } },
@@ -119,7 +163,10 @@ export const createEvent = async (req, res) => {
     return res.json({ message: "event created" });
   } catch (error) {
     console.log("error:", error.message);
-    return res.status(500).json({ message: error.message });
+    const isBufferValidation = /buffer must be/.test(error.message);
+    return res
+      .status(isBufferValidation ? 400 : 500)
+      .json({ message: error.message });
   }
 };
 

@@ -1,72 +1,129 @@
-import { createContext, useEffect, useState } from "react";
+import { createContext, useEffect, useRef, useState } from "react";
+import { apiRequest } from "../utils/api";
 
 const AuthContext = createContext();
 
 const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
-  let BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
+  const [authStatus, setAuthStatus] = useState("loading");
+  const [authError, setAuthError] = useState("");
+  const [authCheckKey, setAuthCheckKey] = useState(0);
+
+  const requestIdRef = useRef(0);
+  const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
   useEffect(() => {
+    const requestId = ++requestIdRef.current;
+    let active = true;
+
     const fetchAdminDetails = async () => {
+      setAuthStatus("loading");
+      setAuthError("");
+
       try {
-        const response = await fetch(`${BACKEND_URL}/api/users/me`, {
-          method: "GET",
-          credentials: "include",
-        });
-        const data = await response.json();
-        console.log("user data at /me request:", data?.user || data?.message);
-        if (!response.ok) throw new Error(data.message);
-        else {
-          setUser(data.user);
+        const data = await apiRequest("/api/users/me");
+
+        if (!active || requestId !== requestIdRef.current) return;
+
+        if (!data.user) {
+          throw new Error("Invalid user response.");
         }
+
+        setUser(data.user);
+        setAuthStatus("authenticated");
       } catch (error) {
-        console.log("error:", error.message);
-        setUser(false);
+        if (!active || requestId !== requestIdRef.current) return;
+
+        if (error.status === 401 || error.status === 403) {
+          setUser(false);
+          setAuthStatus("unauthenticated");
+          return;
+        }
+
+        console.error("Authentication check failed:", error);
+
+        setAuthError(
+          "Unable to verify your session. Please check your connection and try again.",
+        );
+        setAuthStatus("error");
       }
     };
-    fetchAdminDetails();
-  }, []);
 
-  const userLogin = async (userData, setButtonState) => {
+    fetchAdminDetails();
+
+    return () => {
+      active = false;
+    };
+  }, [BACKEND_URL, authCheckKey]);
+
+  const retryAuthCheck = () => {
+    setAuthCheckKey((prev) => prev + 1);
+  };
+
+  const userLogin = async (userData) => {
+    ++requestIdRef.current;
+
     try {
-      setButtonState("loading");
-      const response = await fetch(`${BACKEND_URL}/api/users/login`, {
+      const data = await apiRequest("/api/users/login", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify(userData),
+        body: userData,
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message);
-      setButtonState("idle");
+
+      if (!data.user) {
+        return {
+          success: false,
+          message: "Invalid response from server.",
+        };
+      }
+
       setUser(data.user);
-      return true;
+      setAuthStatus("authenticated");
+      setAuthError("");
+
+      return { success: true };
     } catch (error) {
-      setButtonState("idle");
-      console.error(error.message);
-      setUser(null);
-      return false;
+      console.error("Login failed:", error);
+
+      if (error.status === 401 || error.status === 403) {
+        setUser(false);
+        setAuthStatus("unauthenticated");
+      }
+
+      return {
+        success: false,
+        message: error.message || "Unable to log in. Please try again.",
+      };
     }
   };
 
   const userLogout = async () => {
+    ++requestIdRef.current;
+
     try {
-      const response = await fetch(`${BACKEND_URL}/api/users/logout`, {
+      await apiRequest("/api/users/logout", {
         method: "POST",
-        credentials: "include",
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message);
-      setUser(null);
+
+      setUser(false);
+      setAuthStatus("unauthenticated");
+      setAuthError("");
+
       return true;
     } catch (error) {
+      console.error("Logout failed:", error);
       return false;
     }
   };
 
-  let value = { user, userLogin, userLogout };
+  const value = {
+    user,
+    authStatus,
+    authError,
+    retryAuthCheck,
+    userLogin,
+    userLogout,
+  };
+
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 

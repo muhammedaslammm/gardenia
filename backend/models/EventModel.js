@@ -8,6 +8,9 @@ const Schema = new mongoose.Schema(
     event: { type: String },
     start_time: { type: Date },
     end_time: { type: Date },
+    // Snapshot of the buffer durations applied when this booking was created.
+    before_buffer_minutes: { type: Number, required: true, min: 0, max: 1440, default: 120 },
+    after_buffer_minutes: { type: Number, required: true, min: 0, max: 1440, default: 120 },
     event_name: { type: String },
     contact_details: {
       booker_name: { type: String },

@@ -28,6 +28,7 @@ import { AuthProvider } from "./contexts/AuthContext.jsx";
 import ScrollToTop from "./components/ScrollToTop.jsx";
 import NotFound from "./pages/NotFound.jsx";
 import GalleryImages from "./adminComponents/GalleryImages.jsx";
+import BookingSettings from "./adminComponents/BookingSettings.jsx";
 
 const router = createBrowserRouter([
   {
@@ -66,6 +67,7 @@ const router = createBrowserRouter([
       { path: "gallery/:id", element: <GalleryImages /> },
       { path: "staffs", element: <Staffs /> },
       { path: "jobs", element: <Jobs /> },
+      { path: "booking-settings", element: <BookingSettings /> },
     ],
   },
   {

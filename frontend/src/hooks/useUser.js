@@ -9,50 +9,66 @@ export const useUser = () => {
   const [buttonText, setButtonText] = useState("Log In");
   const [buttonState, setButtonState] = useState("idle");
   const [logoutStat, setLogoutStat] = useState(false);
+
   const { userLogin, userLogout } = useContext(AuthContext);
   const navigate = useNavigate();
 
   const handleInput = (event) => {
     const { name, value } = event.target;
+
     setUserData((prevData) => ({
       ...prevData,
       [name]: value,
     }));
-    if (value.trim()) {
-      setErrors((prevErrors) => ({
-        ...prevErrors,
-        [name]: "",
-      }));
-    }
+
+    setErrors((prevErrors) => ({
+      ...prevErrors,
+      [name]: "",
+      login_error: "",
+    }));
+
+    setButtonText("Log In");
   };
 
-  const submitCredentials = async () => {
-    let errors = {};
-    Object.entries(userData).forEach(([key, value]) => {
-      if (!value.trim()) errors[key] = `${key} required`;
-      else if (
-        key === "email" &&
-        value.trim() &&
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
-      )
-        errors[key] = "Invalid Email";
-    });
-    if (Object.values(errors).length) {
-      return setErrors((prevErrors) => ({ ...prevErrors, ...errors }));
+  const submitCredentials = async (event) => {
+    event?.preventDefault();
+
+    if (buttonState === "loading") return;
+
+    const validationErrors = {};
+    const email = userData.email.trim();
+    const password = userData.password;
+
+    if (!email) {
+      validationErrors.email = "Email is required";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      validationErrors.email = "Invalid email";
     }
 
-    let login_result = await userLogin(userData, setButtonState);
+    if (!password.trim()) {
+      validationErrors.password = "Password is required";
+    }
 
-    if (!login_result) {
-      setErrors((prevErrors) => ({
-        ...prevErrors,
-        login_error: "Invalid email or password",
-      }));
-      setButtonText("Invalid Username or Password");
-      setTimeout(() => {
-        setButtonText("Log In");
-        setErrors({});
-      }, 2500);
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors);
+      return;
+    }
+
+    setErrors({});
+    setButtonState("loading");
+
+    const result = await userLogin({
+      email,
+      password,
+    });
+
+    setButtonState("idle");
+
+    if (!result.success) {
+      setErrors({
+        login_error: result.message,
+      });
+      setButtonText("Try Again");
       return;
     }
 
@@ -61,12 +77,22 @@ export const useUser = () => {
 
   const handleLogout = async () => {
     setLogoutStat(true);
-    const logout_result = await userLogout();
-    setLogoutStat(false);
-    if (logout_result) {
-      navigate("/admin-login");
-      localStorage.removeItem("selected_date");
-    } else toast.error("Logging Out Failed");
+
+    try {
+      const logoutResult = await userLogout();
+
+      if (logoutResult) {
+        localStorage.removeItem("selected_date");
+        navigate("/admin-login");
+      } else {
+        toast.error("Logging out failed. Please try again.");
+      }
+    } catch (error) {
+      console.error("Logout failed:", error);
+      toast.error("Logging out failed. Please try again.");
+    } finally {
+      setLogoutStat(false);
+    }
   };
 
   return {

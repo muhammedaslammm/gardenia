@@ -4,6 +4,7 @@ import {
   ChatCenteredDots,
   ImageSquare,
   Users,
+  Gear,
 } from "phosphor-react";
 
 const sidebar = [
@@ -50,6 +51,15 @@ const sidebar = [
     sidebar_title: "Staff",
     page_title: "Client Staffs",
     icon: Users,
+    sidebar: true,
+  },
+  {
+    id: 6,
+    path: "/admin/booking-settings",
+    slug: "booking-settings",
+    sidebar_title: "Booking Settings",
+    page_title: "Booking Settings",
+    icon: Gear,
     sidebar: true,
   },
 ];

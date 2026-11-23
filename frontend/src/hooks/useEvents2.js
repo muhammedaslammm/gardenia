@@ -3,14 +3,16 @@ import { toast } from "sonner";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import dayjs from "dayjs";
 import { useForm } from "react-hook-form";
+import { apiRequest, ApiError } from "../utils/api";
 
 const useEvents2 = (eventId = null) => {
-  let {
+  const {
     register,
     handleSubmit,
     reset,
     watch,
     setError,
+    setValue,
     formState: { dirtyFields, errors },
   } = useForm({
     defaultValues: {
@@ -20,6 +22,8 @@ const useEvents2 = (eventId = null) => {
       event_name: "",
       start_time: "",
       end_time: "",
+      before_buffer_hours: 2,
+      after_buffer_hours: 2,
       booker_name: "",
       address: "",
       phone_number_1: "",
@@ -30,77 +34,85 @@ const useEvents2 = (eventId = null) => {
       paid_amount: "",
     },
   });
-  let [searchParams] = useSearchParams();
-  let date = dayjs(searchParams.get("date")).format("YYYY-MM-DD");
-  let [dateInfo, setDateInfo] = useState(null);
-  let [cancelledEvents, setCancelledEvents] = useState(null);
-  let [selected, setSelected] = useState(null);
 
-  let [crossedMidnight, setCrossedMidnight] = useState(null);
-  let [stat, setStat] = useState("idle");
-  let navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const date = dayjs(searchParams.get("date")).format("YYYY-MM-DD");
 
-  let BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
+  const [dateInfo, setDateInfo] = useState(null);
+  const [bookingSettings, setBookingSettings] = useState(null);
+  const selectedStage = watch("stage");
+  const [cancelledEvents, setCancelledEvents] = useState(null);
+  const [selected, setSelected] = useState(null);
+  const [crossedMidnight, setCrossedMidnight] = useState(null);
+  const [stat, setStat] = useState("idle");
+
+  const navigate = useNavigate();
 
   useEffect(() => {
-    let getData = async () => {
+    const loadBookingSettings = async () => {
       try {
-        let response = await fetch(
-          `${BACKEND_URL}/api/event-dates?date=${date}`,
-          {
-            method: "GET",
-            credentials: "include",
-          },
-        );
-        let result = await response.json();
-        if (!response.ok) throw new Error(result.message);
+        const result = await apiRequest("/api/booking-settings");
+        setBookingSettings(result.hallBuffers);
+      } catch (error) {
+        console.error("Booking settings load failed:", error.message);
+        toast.error("Could not load default booking buffers.");
+      }
+    };
+    loadBookingSettings();
+  }, []);
+
+  useEffect(() => {
+    if (eventId || !selectedStage || !bookingSettings?.[selectedStage]) return;
+
+    const defaults = bookingSettings[selectedStage];
+    setValue("before_buffer_hours", (defaults.beforeMinutes ?? 120) / 60, {
+      shouldDirty: false,
+    });
+    setValue("after_buffer_hours", (defaults.afterMinutes ?? 120) / 60, {
+      shouldDirty: false,
+    });
+  }, [selectedStage, bookingSettings, eventId, setValue]);
+
+  useEffect(() => {
+    const getData = async () => {
+      try {
+        const result = await apiRequest(`/api/event-dates?date=${date}`);
         setDateInfo(result.date_result);
       } catch (error) {
         console.log("event management fetch error:", error.message);
       }
     };
+
     getData();
   }, []);
 
   useEffect(() => {
     if (!eventId) {
-      let getCancelledEvents = async () => {
+      const getCancelledEvents = async () => {
         try {
-          let response = await fetch(`${BACKEND_URL}/api/events/cancel`, {
-            method: "GET",
-            credentials: "include",
-          });
-          let result = await response.json();
-          if (!response.ok) throw new Error(result.message);
-          console.log("cancelled events:", result.events);
+          const result = await apiRequest("/api/events/cancel");
           setCancelledEvents(result.events);
         } catch (error) {
           console.log(error.message);
         }
       };
+
       getCancelledEvents();
     }
   }, []);
 
   useEffect(() => {
-    let getUpdateInfo = async () => {
+    const getUpdateInfo = async () => {
       try {
-        let response = await fetch(
-          `${BACKEND_URL}/api/events/${eventId}?date=${date}`,
-          {
-            method: "GET",
-            credentials: "include",
-          },
-        );
-        let result = await response.json();
-        if (!response.ok) throw new Error(result.message);
-        // setCrossedMidnight(result.event.crossedMidnight);
+        const result = await apiRequest(`/api/events/${eventId}?date=${date}`);
+
         setCrossedMidnight(false);
 
         result.event.start_time = dayjs(result.event.start_time).format(
           "HH:mm",
         );
         result.event.end_time = dayjs(result.event.end_time).format("HH:mm");
+
         reset({
           ...result.event,
           total_amount: "",
@@ -112,15 +124,19 @@ const useEvents2 = (eventId = null) => {
         console.log("error:", error.message);
       }
     };
+
     if (eventId) {
       getUpdateInfo();
     }
   }, []);
 
   const submitEvent = async (values) => {
+    let toastId;
+
     try {
       if (!eventId) {
-        let { total_amount, payment_type, paid_amount } = values;
+        const { total_amount, payment_type, paid_amount } = values;
+
         if (
           payment_type === "full" &&
           Number(paid_amount) !== Number(total_amount)
@@ -129,125 +145,144 @@ const useEvents2 = (eventId = null) => {
             type: "required",
             message: "error",
           });
+
           toast.warning(
             "Paid amount and Total amount should be same under payment type full",
           );
           return;
         }
+
         if (Number(paid_amount) > Number(total_amount)) {
           setError("paid_amount", {
             type: "required",
             message: "error",
           });
+
           toast.warning("Paid amount cannot be more than total amount");
           return;
         }
+
         values.start_time = dayjs(
           `${date} ${values.start_time}`,
           "YYYY-MM-DD HH:mm",
         ).format();
+
         values.end_time = dayjs(
           `${date} ${values.end_time}`,
           "YYYY-MM-DD HH:mm",
         ).format();
+
         values.date = date;
 
-        if (selected) values.selected = selected.event._id;
+        if (selected) {
+          values.selected = selected.event._id;
+        }
 
         setStat("loading");
-        const toast_id = toast.loading(
+
+        toastId = toast.loading(
           "This may take a few seconds. Do not refresh or leave the page.",
           { icon: null },
         );
-        let response = await fetch(`${BACKEND_URL}/api/events`, {
+
+        const result = await apiRequest("/api/events", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(values),
-          credentials: "include",
+          body: values,
         });
-        setStat("idle");
 
-        let result = await response.json();
-
-        if (response.status === 400) {
-          setError("payment_type", {
-            type: "manual",
-            message: result.message || "Failed : Detected payment type error",
-          });
-          toast.warning(result.message, { id: toast_id });
-          return;
-        } else if (response.status == 409) {
-          setError("booking_number", {
-            type: "manual",
-            message: "Booking number already taken",
-          });
-          toast.warning(result.message, { id: toast_id });
-          return;
-        } else if (!response.ok) throw new Error(result.message);
-        else {
-          toast.success(result.message, { id: toast_id });
-          navigate("/admin/events");
-        }
+        toast.success(result.message, { id: toastId });
+        navigate("/admin/events");
       } else {
-        let update_data = {};
-        let flag = false;
-        console.log("dirty fields:", dirtyFields);
-        for (let key in dirtyFields) {
-          if (!flag) flag = true;
+        const updateData = {};
+        let hasChanges = false;
+
+        for (const key in dirtyFields) {
+          hasChanges = true;
+
           if (key === "start_time" || key === "end_time") {
-            update_data[key] = dayjs(
+            updateData[key] = dayjs(
               `${date} ${values[key]}`,
               "YYYY-MM-DD HH:mm",
             ).format();
           } else {
-            update_data[key] = values[key];
+            updateData[key] = values[key];
           }
         }
-        if (flag) {
-          setStat("loading");
-          let toast_id = toast.loading(
-            "This may take a few seconds. Do not refresh or leave the page.",
-            { icon: null },
-          );
-          let response = await fetch(
-            `${BACKEND_URL}/api/events/${eventId}?date=${date}`,
-            {
-              method: "PATCH",
-              headers: {
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify(update_data),
-              credentials: "include",
-            },
-          );
-          setStat("idle");
-          let result = await response.json();
 
-          if (response.status === 401) {
-            toast.error(
-              "Event Updation Restricted : Failed to authenticate the user.",
-              { id: toast_id },
-            );
-            return navigate("/admin-login");
-          } else if (response.status === 404) {
-            return toast.warning(result.message, { id: toast_id });
-          } else if (response.status === 409) {
-            return toast.error(result.message, { id: toast_id });
-          } else if (response.status === 403) {
-            return toast.error(result.message, { id: toast_id });
-          } else if (!response.ok) throw new Error(result.message);
-
-          toast.success(result.message, { id: toast_id });
-          navigate(`/admin/events/${eventId}`);
-        } else
+        if (!hasChanges) {
           toast.warning(
             "Update Dismissed : No fields found with an updated value.",
           );
+          return;
+        }
+
+        setStat("loading");
+
+        toastId = toast.loading(
+          "This may take a few seconds. Do not refresh or leave the page.",
+          { icon: null },
+        );
+
+        const result = await apiRequest(`/api/events/${eventId}?date=${date}`, {
+          method: "PATCH",
+          body: updateData,
+        });
+
+        toast.success(result.message, { id: toastId });
+        navigate(`/admin/events/${eventId}`);
       }
     } catch (error) {
+      if (error instanceof ApiError) {
+        if (!eventId && error.status === 400) {
+          setError("payment_type", {
+            type: "manual",
+            message: error.message || "Failed : Detected payment type error",
+          });
+
+          toast.warning(error.message, { id: toastId });
+          return;
+        }
+
+        if (!eventId && error.status === 409) {
+          setError("booking_number", {
+            type: "manual",
+            message: "Booking number already taken",
+          });
+
+          toast.warning(error.message, { id: toastId });
+          return;
+        }
+
+        if (eventId && error.status === 401) {
+          toast.error(
+            "Event Updation Restricted : Failed to authenticate the user.",
+            { id: toastId },
+          );
+          return navigate("/admin-login");
+        }
+
+        if (eventId && error.status === 404) {
+          toast.warning(error.message, { id: toastId });
+          return;
+        }
+
+        if (eventId && (error.status === 409 || error.status === 403)) {
+          toast.error(error.message, { id: toastId });
+          return;
+        }
+      }
+
       console.log("create or update error:", error.message);
+
+      if (toastId) {
+        toast.error(error.message || "Failed to save the event.", {
+          id: toastId,
+        });
+      } else {
+        toast.error("Failed to save the event.");
+      }
+    } finally {
+      setStat("idle");
     }
   };
 

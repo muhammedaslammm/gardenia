@@ -5,7 +5,7 @@ const useSideBar = (role) => {
   const getSideBarContents = () => {
     return sidebar.filter((item) => {
       if (role && role === "staff")
-        return item.sidebar && item.slug !== "staffs";
+        return item.sidebar && !["staffs", "booking-settings"].includes(item.slug);
       return item.sidebar;
     });
   };

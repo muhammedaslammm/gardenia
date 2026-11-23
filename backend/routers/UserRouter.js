@@ -18,7 +18,7 @@ router.post("/users/login", userLogin);
 router.post("/users/logout", userLogout);
 router.post("/users/client-enquiry", clientEnquiry);
 router.get("/users", authenticate, getUsers);
-router.patch("/users/:id", authenticate, validateUser, handleBlock);
-router.delete("/users/:id", authenticate, validateUser, deleteUser);
+router.patch("/users/:id", authenticate, handleBlock);
+router.delete("/users/:id", authenticate, deleteUser);
 
 export default router;
