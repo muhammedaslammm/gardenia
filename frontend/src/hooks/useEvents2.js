@@ -115,6 +115,10 @@ const useEvents2 = (eventId = null) => {
 
         reset({
           ...result.event,
+          before_buffer_hours:
+            Number(result.event.before_buffer_minutes ?? 120) / 60,
+          after_buffer_hours:
+            Number(result.event.after_buffer_minutes ?? 120) / 60,
           total_amount: "",
           payment_type: "",
           paid_amount: "",

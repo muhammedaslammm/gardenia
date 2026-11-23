@@ -152,6 +152,7 @@ const EventManagement = () => {
           register={register}
           errors={errors}
           watch={watch}
+          eventId={eventId}
         />
         <ContactInfo register={register} errors={errors} />
         {!eventId && (

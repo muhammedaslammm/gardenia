@@ -59,12 +59,15 @@ export const createEvent = async (req, res) => {
       afterMinutes: 120,
     };
     const parseBuffer = (hours, fallback, field) => {
-      if (hours === undefined || hours === null || hours === "") return fallback;
+      if (hours === undefined || hours === null || hours === "")
+        return fallback;
       const numericHours = Number(hours);
       const minutes = numericHours * 60;
       if (
-        !Number.isFinite(numericHours) || numericHours < 0 ||
-        minutes > 1440 || !Number.isInteger(minutes)
+        !Number.isFinite(numericHours) ||
+        numericHours < 0 ||
+        minutes > 1440 ||
+        !Number.isInteger(minutes)
       ) {
         const error = new Error(
           `${field} must be a non-negative hour value in 15-minute increments, up to 24 hours`,
@@ -142,10 +145,9 @@ export const createEvent = async (req, res) => {
     return res.json({ message: "event created" });
   } catch (error) {
     console.log("error:", error.message);
-    const statusCode = error.statusCode || (/buffer must be/.test(error.message) ? 400 : 500);
-    return res
-      .status(statusCode)
-      .json({ message: error.message });
+    const statusCode =
+      error.statusCode || (/buffer must be/.test(error.message) ? 400 : 500);
+    return res.status(statusCode).json({ message: error.message });
   }
 };
 
@@ -154,36 +156,107 @@ export const updateEvent = async (req, res) => {
   try {
     const matching_event = await Event.findById(id);
     if (!matching_event || matching_event.cancelled) {
-      return res.status(404).json({ message: "Updation Failed : Event not found" });
+      return res
+        .status(404)
+        .json({ message: "Updation Failed : Event not found" });
     }
 
     if (
       req.userRole === "staff" &&
       Date.now() >= new Date(matching_event.createdAt).setHours(24, 0, 0, 0)
     ) {
-      return res.status(403).json({ message: "Updation Failed : Permission Denied" });
+      return res
+        .status(403)
+        .json({ message: "Updation Failed : Permission Denied" });
     }
 
-    const { start_time, end_time, stage, ...rest } = req.body;
-    const nextStart = start_time ? new Date(start_time) : matching_event.start_time;
+    const {
+      start_time,
+      end_time,
+      stage,
+      before_buffer_hours,
+      after_buffer_hours,
+      ...rest
+    } = req.body;
+
+    const nextStart = start_time
+      ? new Date(start_time)
+      : matching_event.start_time;
     const nextEnd = end_time ? new Date(end_time) : matching_event.end_time;
     const nextStage = stage || matching_event.stage;
-    const availabilityChanged = Boolean(start_time || end_time || stage);
+
+    const parseBufferHours = (value, existingMinutes, fieldName) => {
+      if (value === undefined) return Number(existingMinutes ?? 120);
+      const hours = Number(value);
+      const minutes = hours * 60;
+      if (
+        value === null ||
+        value === "" ||
+        !Number.isFinite(hours) ||
+        hours < 0 ||
+        hours > 24 ||
+        !Number.isInteger(minutes) ||
+        minutes % 15 !== 0
+      ) {
+        const error = new Error(
+          `${fieldName} must be between 0 and 24 hours in 15-minute increments.`,
+        );
+        error.statusCode = 400;
+        throw error;
+      }
+      return minutes;
+    };
+
+    const nextBeforeBuffer = parseBufferHours(
+      before_buffer_hours,
+      matching_event.before_buffer_minutes,
+      "Before-event buffer",
+    );
+    const nextAfterBuffer = parseBufferHours(
+      after_buffer_hours,
+      matching_event.after_buffer_minutes,
+      "After-event buffer",
+    );
+
+    const availabilityChanged = Boolean(
+      start_time ||
+      end_time ||
+      stage ||
+      before_buffer_hours !== undefined ||
+      after_buffer_hours !== undefined,
+    );
 
     const updateData = { ...rest };
     if (start_time) updateData.start_time = nextStart;
     if (end_time) updateData.end_time = nextEnd;
     if (stage) updateData.stage = nextStage;
+    if (before_buffer_hours !== undefined) {
+      updateData.before_buffer_minutes = nextBeforeBuffer;
+    }
+    if (after_buffer_hours !== undefined) {
+      updateData.after_buffer_minutes = nextAfterBuffer;
+    }
 
     // Preserve and update the nested contact details using the existing form fields.
-    const contactDetails = matching_event.contact_details?.toObject?.() || { ...(matching_event.contact_details || {}) };
-    for (const key of ["booker_name", "address", "phone_number_1", "phone_number_2"]) {
+    const contactDetails = matching_event.contact_details?.toObject?.() || {
+      ...(matching_event.contact_details || {}),
+    };
+    for (const key of [
+      "booker_name",
+      "address",
+      "phone_number_1",
+      "phone_number_2",
+    ]) {
       if (Object.prototype.hasOwnProperty.call(updateData, key)) {
         contactDetails[key] = updateData[key];
         delete updateData[key];
       }
     }
-    if (["booker_name", "address", "phone_number_1", "phone_number_2"].some((key) => Object.prototype.hasOwnProperty.call(req.body, key))) {
+    if (
+      ["booker_name", "address", "phone_number_1", "phone_number_2"].some(
+        (key) => Object.prototype.hasOwnProperty.call(req.body, key),
+      )
+    ) {
       updateData.contact_details = contactDetails;
     }
 
@@ -193,8 +266,8 @@ export const updateEvent = async (req, res) => {
         stage: nextStage,
         start_time: nextStart,
         end_time: nextEnd,
-        before_buffer_minutes: matching_event.before_buffer_minutes ?? 120,
-        after_buffer_minutes: matching_event.after_buffer_minutes ?? 120,
+        before_buffer_minutes: nextBeforeBuffer,
+        after_buffer_minutes: nextAfterBuffer,
         excludeEventId: matching_event._id,
       });
       if (!availability.available) {
@@ -202,7 +275,11 @@ export const updateEvent = async (req, res) => {
       }
     }
 
-    await Event.updateOne({ _id: id }, { $set: updateData }, { runValidators: true });
+    await Event.updateOne(
+      { _id: id },
+      { $set: updateData },
+      { runValidators: true },
+    );
     if (availabilityChanged) {
       await refreshDateBlocks(matching_event.date);
       await refreshDateEventStats(matching_event.date);
@@ -342,7 +419,12 @@ export const deleteEvent = async (req, res) => {
     if (!event) return res.status(404).json({ message: "Event not found" });
     await Event.deleteOne({ _id: id });
     await EventDate.updateOne(
-      { date: { $gte: new Date(`${event.date}T00:00:00.000Z`), $lte: new Date(`${event.date}T23:59:59.999Z`) } },
+      {
+        date: {
+          $gte: new Date(`${event.date}T00:00:00.000Z`),
+          $lte: new Date(`${event.date}T23:59:59.999Z`),
+        },
+      },
       { $pull: { events: id } },
     );
     await refreshDateBlocks(event.date);

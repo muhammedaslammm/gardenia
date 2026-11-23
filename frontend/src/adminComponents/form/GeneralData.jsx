@@ -96,8 +96,7 @@ const GeneralData = ({ stage_stat, register, watch, errors, eventId }) => {
         </div>
       </div>
 
-      {!eventId && (
-        <div className="pt-4 border-t border-neutral-200 space-y-2">
+      <div className="pt-4 border-t border-neutral-200 space-y-2">
           <div className="font-medium text-start">Preparation & Clearing Time</div>
           <p className="text-sm text-neutral-600">
             Defaults are loaded for the selected hall. Adjust them for this booking if needed.
@@ -139,8 +138,7 @@ const GeneralData = ({ stage_stat, register, watch, errors, eventId }) => {
               />
             </div>
           </div>
-        </div>
-      )}
+      </div>
     </section>
   );
 };
