@@ -23,8 +23,8 @@ const CalendarForm = ({ util, details_loading, open }) => {
   let block_message = getBlockMessage(
     events,
     blocks,
-    mainhall_block_stat,
-    minihall_block_stat,
+    mainhall_stat,
+    minihall_stat,
     date,
   );
 

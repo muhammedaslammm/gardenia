@@ -48,12 +48,11 @@ export const eventCreationEmail = (event) => {
           <strong>${escapeHtml(formatTime(event.start_time))}</strong> to
           <strong>${escapeHtml(formatTime(event.end_time))}</strong> for a
           <strong>${escapeHtml(event.event)}</strong> event.
-          <p>Advance payment of <strong>₹ ${formatAmount(advanceAmount)}</strong> has been received out of a
-          total amount of <strong>₹ ${formatAmount(payment.total_amount)}</strong>.</p>
+          ${payment.total_amount == null ? "<p>Event amount not finalized.</p>" : `<p>Amount received: ₹ ${formatAmount(advanceAmount)} of ₹ ${formatAmount(payment.total_amount)}.</p>`}
           <hr style="border:0;border-top:1px solid #e5e7eb;">
           <p><strong>Booking Number:</strong> ${escapeHtml(event.booking_number)}</p>
           <p><strong>Event Date:</strong> ${escapeHtml(formatDate(event.date))}</p>
-          <p><strong>Balance:</strong> ₹ ${formatAmount(payment.remaining_amount)}</p>
+          <p><strong>Balance:</strong> ${payment.remaining_amount == null ? "Not finalized" : `₹ ${formatAmount(payment.remaining_amount)}`}</p>
           <hr style="border:0;border-top:1px solid #e5e7eb;">
           <p><strong>Contact Details</strong></p>
           <p><strong>Client Name:</strong> ${escapeHtml(event.contact_details?.booker_name)}</p>
@@ -92,7 +91,7 @@ export const eventCancellationEmail = ({
           <p><strong>Cancelled By:</strong> ${escapeHtml(author)}</p>
           <hr style="border:0;border-top:1px solid #e5e7eb;">
           <p><strong>Payment Summary</strong></p>
-          <p><strong>Total Event Amount:</strong> ₹ ${formatAmount(total_event_amount)}</p>
+          <p><strong>Total Event Amount:</strong> ${total_event_amount == null ? "Not finalized" : `₹ ${formatAmount(total_event_amount)}`}</p>
           <p><strong>Client Paid Amount:</strong> ₹ ${formatAmount(client_paid_amount)}</p>
           <p><strong>Refunded Amount:</strong> ₹ ${formatAmount(refunded_amount)}</p>
         </div>

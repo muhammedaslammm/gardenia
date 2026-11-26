@@ -9,8 +9,20 @@ const Schema = new mongoose.Schema(
     start_time: { type: Date },
     end_time: { type: Date },
     // Snapshot of the buffer durations applied when this booking was created.
-    before_buffer_minutes: { type: Number, required: true, min: 0, max: 1440, default: 120 },
-    after_buffer_minutes: { type: Number, required: true, min: 0, max: 1440, default: 120 },
+    before_buffer_minutes: {
+      type: Number,
+      required: true,
+      min: 0,
+      max: 1440,
+      default: 120,
+    },
+    after_buffer_minutes: {
+      type: Number,
+      required: true,
+      min: 0,
+      max: 1440,
+      default: 120,
+    },
     event_name: { type: String },
     contact_details: {
       booker_name: { type: String },
@@ -33,23 +45,18 @@ const Schema = new mongoose.Schema(
             enum: ["cash", "bank_transfer", "upi", "bank_card"],
           },
           paid_amount: { type: Number },
-          timeline: [
-            {
-              username: String,
-              date: { type: Date, default: Date.now },
-              note: String,
-            },
-          ],
+          recorded_by: {
+            type: new mongoose.Schema({ username: String, date: Date }, { _id: false }),
+            default: undefined,
+          },
+          // Legacy payments only. Do not initialize this array on new entries.
+          timeline: {
+            type: [{ username: String, date: Date, note: String }],
+            default: undefined,
+          },
         },
       ],
       payment_settled: { type: Boolean, default: false },
-      update_timeline: [
-        {
-          username: String,
-          date: { type: Date },
-          note: String,
-        },
-      ],
     },
     addon_charges: {
       total_amount: Number,
@@ -70,6 +77,8 @@ const Schema = new mongoose.Schema(
   },
   { strict: true, timestamps: true },
 );
+
+Schema.index({ booking_number: 1 }, { unique: true });
 
 const Event = mongoose.model.event || mongoose.model("event", Schema);
 

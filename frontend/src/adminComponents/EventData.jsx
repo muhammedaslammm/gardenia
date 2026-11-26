@@ -10,6 +10,7 @@ import dayjs from "dayjs";
 import { useContext, useState } from "react";
 import { AuthContext } from "../contexts/AuthContext";
 import { createPortal } from "react-dom";
+import FinalizeAmountModal from "./modals/FinalizeAmountModal";
 import NewPaymentModal from "./modals/NewPaymentModal";
 import AddonModal from "./modals/AddonModal";
 import DiscountModal from "./modals/DiscountModal";
@@ -26,10 +27,11 @@ const EventData = () => {
   } = useEventData(id);
   let { user } = useContext(AuthContext);
 
+  const finalized = data?.payment?.total_amount != null;
   let isPast = dayjs(data?.date).isBefore(dayjs());
 
   let getCurrency = (amount) => {
-    if (amount == null) return <Spinner className="animate-spin" />;
+    if (amount == null) return "Not finalized";
     return `${Intl.NumberFormat("en-IN").format(amount)} `;
   };
   let [mode, setMode] = useState(null);
@@ -149,15 +151,26 @@ const EventData = () => {
                   <div className="font-medium">Payment Information</div>
                   {!dataLoading && (
                     <div className="flex gap-4">
-                      {!data?.payment.payment_settled && !data?.cancelled && (
-                        <div
-                          className="text-purple-800 hover:underline cursor-pointer"
-                          onClick={() => handleMode("discount")}
+                      {!finalized && !data?.cancelled && (
+                        <button
+                          className="text-purple-800 underline"
+                          onClick={() => handleMode("finalize")}
                         >
-                          Add discount
-                        </div>
+                          Finalize amount
+                        </button>
                       )}
-                      {!data?.payment.payment_settled &&
+                      {finalized &&
+                        !data?.payment.payment_settled &&
+                        !data?.cancelled && (
+                          <div
+                            className="text-purple-800 hover:underline cursor-pointer"
+                            onClick={() => handleMode("discount")}
+                          >
+                            Add discount
+                          </div>
+                        )}
+                      {finalized &&
+                        !data?.payment.payment_settled &&
                         data?.payment.remaining_amount > 0 &&
                         !data?.cancelled && (
                           <button
@@ -186,8 +199,8 @@ const EventData = () => {
                           {`${tl.payment_type} Amount ${tl.payment_mode ? `(${tl.payment_mode})` : ""}`}
                         </div>
                         <div>
-                          {tl.timeline.map((tl2) => (
-                            <div className="text-[.9rem] flex justify-between items-center gap-2 italic text-neutral-700">
+                          {(tl.recorded_by ? [tl.recorded_by] : tl.timeline ?? []).map((tl2, index) => (
+                            <div key={index} className="text-[.9rem] flex justify-between items-center gap-2 italic text-neutral-700">
                               <div>
                                 {tl2.note
                                   ? tl2.note
@@ -234,7 +247,7 @@ const EventData = () => {
                       className="hover:text-violet-800 transition-colors cursor-pointer underline"
                       onClick={() => handleMode("expence")}
                     >
-                      Add Returns
+                      Add charges
                     </button>
                   )}
                 </div>
@@ -299,6 +312,13 @@ const EventData = () => {
       {mode &&
         createPortal(
           <div className="fixed inset-0 bg-black/30 flex justify-center items-center z-200">
+            {mode === "finalize" && (
+              <FinalizeAmountModal
+                eventId={id}
+                handleMode={handleMode}
+                refetch={getEventData}
+              />
+            )}
             {mode === "new" && (
               <NewPaymentModal
                 handleMode={handleMode}

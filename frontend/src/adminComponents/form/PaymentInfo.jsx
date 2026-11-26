@@ -1,85 +1,103 @@
 import InputLabel from "../InputLabel";
 
-const PaymentInfo = ({ register, errors, id, watch }) => {
-  let total_amount = Number(watch("total_amount"));
-  let paid_amount = Number(watch("paid_amount"));
-  let payment_type = watch("payment_type");
+const PaymentInfo = ({ register, errors, watch, required = false }) => {
+  const total = watch("total_amount");
+  const paid = watch("paid_amount");
+  const hasPaid = Number(paid) > 0;
+  const valid = (v) => /^\d+(?:\.\d{1,2})?$/.test(v);
   return (
     <section className="space-y-2">
-      <div className="font-medium text-start">Payment Information</div>
-      <div className="grid grid-cols-4 gap-x-4 gap-y-2">
+      <div className="font-medium">
+        Payment Information {required ? "" : "(optional)"}
+      </div>
+      {!required && (
+        <p className="text-sm text-neutral-600">
+          Leave all payment fields empty if the agreed amount is not finalized.
+        </p>
+      )}
+      <div className="grid grid-cols-2 gap-4">
         <div>
           <InputLabel title="Total Amount" error={errors.total_amount} />
           <input
-            type="number"
-            className={`a--input`}
-            name="total_amount"
-            {...register("total_amount", { required: !id ? true : false })}
-          />
-        </div>
-        <div>
-          <InputLabel title="Payment Type" error={errors.payment_type} />
-          <select
-            name="payment_type"
-            id=""
-            className={`a--input capitalize`}
-            {...register("payment_type", { required: !id ? true : false })}
-          >
-            <option value="" disabled>
-              Select Payment Type
-            </option>
-            {["advance", "full"].map((p_type) => (
-              <option className="capitalize">{p_type}</option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <InputLabel title="Payment Mode" error={errors.payment_mode} />
-          <select
+            type="text"
+            inputMode="decimal"
             className="a--input"
-            {...register("payment_mode", { required: !id ? true : false })}
-          >
-            <option value="" className="" selected disabled>
-              Select One Payment Mode
-            </option>
-            {[
-              ["Cash", "cash"],
-              ["Bank Transfer", "bank_transfer"],
-              ["UPI", "upi"],
-              ["Bank Card", "bank_card"],
-            ].map(([key, value]) => (
-              <option value={value}>{key}</option>
-            ))}
-          </select>
+            {...register("total_amount", {
+              validate: (v) =>
+                (!required && !v && !hasPaid) ||
+                (valid(v) && Number(v) > 0) ||
+                "Enter a positive total",
+            })}
+          />
         </div>
         <div>
           <InputLabel title="Amount Paid" error={errors.paid_amount} />
           <input
-            type="number"
-            className={`a--input`}
-            name="paid_amount"
+            type="text"
+            inputMode="decimal"
+            className="a--input"
             {...register("paid_amount", {
-              required: !id ? true : false,
+              validate: (v) =>
+                !v ||
+                (valid(v) && Number(v) <= Number(total)) ||
+                "Invalid paid amount",
             })}
           />
         </div>
-        <div></div>
-        <div></div>
-        <div></div>
-        <div className="">
-          <label htmlFor="">Remaining Amount</label>
-          <input
-            type="text"
-            className="a--input"
-            value={Intl.NumberFormat("en-IN").format(
-              (Number(total_amount) || 0) - (Number(paid_amount) || 0),
-            )}
-            disabled
-          />
+        {hasPaid && (
+          <>
+            <div>
+              <InputLabel
+                title="Payment Type *"
+                error={errors.payment_type?.message}
+              />
+              <select
+                className="a--input"
+                {...register("payment_type", {
+                  required: hasPaid ? "Select payment type" : false,
+                })}
+              >
+                <option value="">Select type</option>
+                <option value="advance">Advance</option>
+                <option value="full">Full</option>
+              </select>
+            </div>
+            <div>
+              <InputLabel
+                title="Payment Mode *"
+                error={errors.payment_mode?.message}
+              />
+              <select
+                className="a--input"
+                {...register("payment_mode", {
+                  required: hasPaid ? "Select payment mode" : false,
+                })}
+              >
+                <option value="">Select mode</option>
+                {[
+                  ["Cash", "cash"],
+                  ["Bank Transfer", "bank_transfer"],
+                  ["UPI", "upi"],
+                  ["Bank Card", "bank_card"],
+                ].map(([label, value]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </>
+        )}
+        <div>
+          Remaining Amount:{" "}
+          {total
+            ? Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(
+                Number(total) - Number(paid || 0),
+              )
+            : "Not finalized"}
         </div>
       </div>
     </section>
   );
 };
-
 export default PaymentInfo;

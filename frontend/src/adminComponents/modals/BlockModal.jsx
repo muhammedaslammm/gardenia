@@ -3,11 +3,12 @@ import { useForm } from "react-hook-form";
 import dayjs from "dayjs";
 import ModalLabel from "./ModalLabel";
 import { toast } from "sonner";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import ButtonLoading from "./ButtonLoading";
 
 const BlockModal = ({ setModal, dateDetails, fetchEvents, refetch }) => {
   const [loading, setLoading] = useState(false);
+  const submitting = useRef(false);
   let { date } = dateDetails;
   const {
     register,
@@ -21,6 +22,8 @@ const BlockModal = ({ setModal, dateDetails, fetchEvents, refetch }) => {
   let start_time = watch("start_time");
 
   const formSubmit = async (values) => {
+    if (submitting.current) return;
+    submitting.current = true;
     try {
       setLoading(true);
       values.start_time = dayjs(
@@ -37,16 +40,18 @@ const BlockModal = ({ setModal, dateDetails, fetchEvents, refetch }) => {
         body: JSON.stringify({ ...values, date }),
       });
       let result = await response.json();
-      setLoading(false);
-      if (response.status === 400)
+      if (!response.ok) {
         return toast.error(result.message || "Event Blocking Failed");
-      if (!response.ok) throw new Error(result.message);
+      }
       setModal(false);
       toast.success(result.message);
       fetchEvents(); //get data of whole month
       refetch(); // get data of the date
     } catch (error) {
-      console.log(error.message);
+      toast.error(error.message || "Event Blocking Failed");
+    } finally {
+      submitting.current = false;
+      setLoading(false);
     }
   };
 
@@ -56,7 +61,7 @@ const BlockModal = ({ setModal, dateDetails, fetchEvents, refetch }) => {
         <div className="font--dm-serif-display font-medium text-[1.6rem]">
           Block day for an Event
         </div>
-        <div onClick={() => setModal(false)} className="cursor-pointer">
+        <div onClick={() => { if (!submitting.current) setModal(false); }} className="cursor-pointer">
           <X className="w-[1.3rem] h-[1.3rem] text-red-700" weight="bold" />
         </div>
       </div>
@@ -75,8 +80,8 @@ const BlockModal = ({ setModal, dateDetails, fetchEvents, refetch }) => {
                 <option value="" disabled selected>
                   Select Stage
                 </option>
-                <option value="main_hall">Main Hall</option>
-                <option value="mini_hall">Mini Hall</option>
+                <option value="main_hall" disabled={dateDetails.mainhall_block_stat === 0}>Main Hall</option>
+                <option value="mini_hall" disabled={dateDetails.minihall_block_stat === 0}>Mini Hall</option>
               </select>
             </div>
             <div className="w-full space-y-1">
@@ -148,6 +153,7 @@ const BlockModal = ({ setModal, dateDetails, fetchEvents, refetch }) => {
               loading ? "cursor-not-allowed hover:opacity-80" : "cursor-pointer"
             } transition-colors`}
             type="submit"
+            disabled={loading}
           >
             {loading ? <ButtonLoading /> : "Add Block"}
           </button>

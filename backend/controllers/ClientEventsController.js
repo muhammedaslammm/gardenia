@@ -131,8 +131,6 @@ export const getDateDetails = async (req, res) => {
           "events.after_buffer_minutes": 1,
           "blocks.start_time": 1,
           "blocks.end_time": 1,
-          "blocks.before_buffer_minutes": 1,
-          "blocks.after_buffer_minutes": 1,
         },
       },
     ]);

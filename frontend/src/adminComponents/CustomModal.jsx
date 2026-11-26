@@ -9,7 +9,7 @@ const CustomModal = ({ stat, cancelModal, deleteEvent, event }) => {
           <span className="font-medium italic">{` "${event.event_title}" - ${event.event} event ?`}</span>
         </div>
         <div className="flex justify-end gap-2">
-          <button onClick={cancelModal} className="a-button bg-neutral-200">
+          <button disabled={stat === "loading"} onClick={cancelModal} className="a-button bg-neutral-200">
             Cancel
           </button>
           <button
@@ -19,7 +19,7 @@ const CustomModal = ({ stat, cancelModal, deleteEvent, event }) => {
             } bg-red-800/90 text-white`}
             onClick={() => deleteEvent(event._id)}
           >
-            Delete Event
+            {stat === "loading" ? "Deleting..." : "Delete Event"}
           </button>
         </div>
       </div>

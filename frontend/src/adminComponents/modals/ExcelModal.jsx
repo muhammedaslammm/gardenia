@@ -3,6 +3,7 @@ import ModalLabel from "./ModalLabel";
 import { useForm } from "react-hook-form";
 import { useState } from "react";
 import { toast } from "sonner";
+import { getReportTimestamp } from "../../utils/getReportTimeStamp";
 
 const ExcelModal = ({ open }) => {
   let {
@@ -33,12 +34,16 @@ const ExcelModal = ({ open }) => {
         return;
       }
       if (!response.ok) throw new Error("Failed to download Excel");
+
+      const timestamp = getReportTimestamp();
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
       a.download =
-        data_type === "events" ? "events-report.xlsx" : "payments-report.xlsx";
+        data_type === "events"
+          ? `event-report-${timestamp}.xlsx`
+          : `payment-report-${timestamp}.xlsx`;
       document.body.appendChild(a);
       a.click();
       a.remove();

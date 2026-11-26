@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { toast } from "sonner";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import dayjs from "dayjs";
@@ -45,6 +45,7 @@ const useEvents2 = (eventId = null) => {
   const [selected, setSelected] = useState(null);
   const [crossedMidnight, setCrossedMidnight] = useState(null);
   const [stat, setStat] = useState("idle");
+  const submitting = useRef(false);
 
   const navigate = useNavigate();
 
@@ -135,10 +136,14 @@ const useEvents2 = (eventId = null) => {
   }, []);
 
   const submitEvent = async (values) => {
+    if (submitting.current) return;
+    submitting.current = true;
     let toastId;
+    let retryUpdateData = null;
 
     try {
       if (!eventId) {
+        if (!Number(values.paid_amount)) { values.payment_type = ""; values.payment_mode = ""; }
         const { total_amount, payment_type, paid_amount } = values;
 
         if (
@@ -220,6 +225,7 @@ const useEvents2 = (eventId = null) => {
           return;
         }
 
+        retryUpdateData = updateData;
         setStat("loading");
 
         toastId = toast.loading(
@@ -237,6 +243,53 @@ const useEvents2 = (eventId = null) => {
       }
     } catch (error) {
       if (error instanceof ApiError) {
+        if (
+          error.status === 409 &&
+          error.data?.code === "BLOCK_REMOVAL_CONFIRMATION_REQUIRED"
+        ) {
+          const blockLines = (error.data.blocksToRemove || []).map((block) => {
+            const hall = (block.stage || "").replaceAll("_", " ");
+            const start = dayjs(block.start_time).format("h:mm A");
+            const end = dayjs(block.end_time).format("h:mm A");
+            return `• ${hall}: ${block.requester_name || "Unnamed requester"} (${start} - ${end})`;
+          });
+          const confirmationMessage = [
+            error.message,
+            "",
+            ...blockLines,
+            "",
+            "The block(s) listed above will be permanently deleted if you continue.",
+          ].join("\n");
+
+          if (!window.confirm(confirmationMessage)) {
+            if (toastId) toast.dismiss(toastId);
+            return;
+          }
+
+          try {
+            const result = eventId
+              ? await apiRequest(`/api/events/${eventId}?date=${date}`, {
+                  method: "PATCH",
+                  body: { ...retryUpdateData, confirm_block_removal: true },
+                })
+              : await apiRequest("/api/events", {
+                  method: "POST",
+                  body: { ...values, confirm_block_removal: true },
+                });
+            toast.success(result.message, { id: toastId });
+            navigate(eventId ? `/admin/events/${eventId}` : "/admin/events");
+            return;
+          } catch (confirmationError) {
+            toast.error(
+              confirmationError.message || "Booking creation failed.",
+              {
+                id: toastId,
+              },
+            );
+            return;
+          }
+        }
+
         if (!eventId && error.status === 400) {
           setError("payment_type", {
             type: "manual",
@@ -286,6 +339,7 @@ const useEvents2 = (eventId = null) => {
         toast.error("Failed to save the event.");
       }
     } finally {
+      submitting.current = false;
       setStat("idle");
     }
   };

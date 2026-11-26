@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import generateDateObjects from "../utils/generateDateObjects.js";
 import { toast } from "sonner";
 import dayjs from "dayjs";
@@ -20,6 +20,7 @@ const useEvents = () => {
 
   const [modal, setModal] = useState(false);
   const [modalButtonStat, setModalButtonStat] = useState("idle");
+  const deleting = useRef(false);
   const [deleteData, setDeleteData] = useState({});
 
   const [datesLoading, setDatesLoading] = useState(false);
@@ -104,11 +105,14 @@ const useEvents = () => {
   };
 
   const cancelModal = () => {
+    if (deleting.current) return;
     setDeleteData({});
     setModal(false);
   };
 
   const deleteEvent = async (id) => {
+    if (deleting.current) return;
+    deleting.current = true;
     try {
       setModalButtonStat("loading");
 
@@ -123,8 +127,8 @@ const useEvents = () => {
     } catch (error) {
       toast.error("Failed to Delete the event");
       console.error(error.message);
-      setModal(false);
     } finally {
+      deleting.current = false;
       setModalButtonStat("idle");
     }
   };

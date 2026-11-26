@@ -1,5 +1,6 @@
+import { useState, useRef } from "react";
 import dayjs from "dayjs";
-import { Trash } from "phosphor-react";
+import { Trash, Spinner } from "phosphor-react";
 import { toast } from "sonner";
 
 const Block = ({
@@ -14,7 +15,12 @@ const Block = ({
   close,
 }) => {
   const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
+  const [loading, setLoading] = useState(false);
+  const submitting = useRef(false);
   const deleteBlock = async () => {
+    if (submitting.current) return;
+    submitting.current = true;
+    setLoading(true);
     try {
       let res = await fetch(`${BACKEND_URL}/api/admin/block/${id}`, {
         method: "DELETE",
@@ -29,6 +35,9 @@ const Block = ({
     } catch (err) {
       toast.error("Something Went Wrong");
       console.log(err.message);
+    } finally {
+      submitting.current = false;
+      setLoading(false);
     }
   };
   return (
@@ -44,11 +53,9 @@ const Block = ({
           to <span className="font-medium">{dayjs(end).format("hh:mm a")}</span>
           . Proceed only after verification.
         </div>
-        <Trash
-          className="w-[2.5rem] h-[2.5rem] hover:text-red-700 cursor-pointer"
-          weight="regular"
-          onClick={deleteBlock}
-        />
+        <button type="button" aria-label="Delete block" disabled={loading} onClick={deleteBlock} className="shrink-0 disabled:opacity-60 disabled:cursor-not-allowed">
+          {loading ? <Spinner className="w-[2.5rem] h-[2.5rem] animate-spin" /> : <Trash className="w-[2.5rem] h-[2.5rem] hover:text-red-700 cursor-pointer" weight="regular" />}
+        </button>
       </div>
       <div className="normal-case">
         Contact : <span className="font-medium">{phone}</span>

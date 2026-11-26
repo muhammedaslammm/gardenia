@@ -1,6 +1,7 @@
 import express from "express";
 import {
   addPayment,
+  finalizeAmount,
   cancelEvent,
   createCharges,
   createEvent,
@@ -30,6 +31,7 @@ router.post("/events", authenticate, createEvent);
 router.patch("/events/:id", authenticate, updateEvent);
 router.delete("/events/:id", authenticate, deleteEvent);
 
+router.post("/events/:id/finalize-amount", authenticate, finalizeAmount);
 router.post("/events/:id/payments", authenticate, addPayment);
 
 router.post("/events/:id/add-ons", authenticate, createCharges);

@@ -1,3 +1,5 @@
+import { useRef } from "react";
+import { toast } from "sonner";
 import { X } from "phosphor-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -8,6 +10,7 @@ const NewPaymentModal = ({ handleMode, remainingAmount, eventId, refetch }) => {
   let BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
   let [preview, setPreview] = useState(remainingAmount);
   let [loading, setLoading] = useState(false);
+  const busy = useRef(false);
   let {
     register,
     handleSubmit,
@@ -22,6 +25,9 @@ const NewPaymentModal = ({ handleMode, remainingAmount, eventId, refetch }) => {
   };
 
   const submitPayment = async (values) => {
+    if (busy.current) return;
+    if (!window.confirm("Record this entry permanently?")) return;
+    busy.current = true;
     try {
       setLoading(true);
       let response = await fetch(
@@ -35,15 +41,16 @@ const NewPaymentModal = ({ handleMode, remainingAmount, eventId, refetch }) => {
           credentials: "include",
         },
       );
-      setLoading(false);
+
       let result = await response.json();
       if (!response.ok) throw new Error(result.message);
       reset();
       handleMode(null);
       refetch();
     } catch (error) {
+      toast.error(error.message);
       console.log("new payment add error:", error.message);
-    }
+    } finally { busy.current = false; setLoading(false); }
   };
 
   return (
@@ -74,12 +81,12 @@ const NewPaymentModal = ({ handleMode, remainingAmount, eventId, refetch }) => {
           <div className="w-full flex flex-col gap-1">
             <ModalLabel title="Paid Amount" error={errors?.paid_amount} />
             <input
-              type="number"
+              type="text" inputMode="decimal"
               className="modal--input"
               {...register("paid_amount", {
                 required: true,
                 onChange: (e) => handlePreview(e.target.value),
-                validate: (v) => Number(v) <= remainingAmount,
+                validate: (v) => /^\d+(?:\.\d{1,2})?$/.test(v) && Number(v)>0 && Number(v) <= remainingAmount,
               })}
             />
           </div>
@@ -123,7 +130,7 @@ const NewPaymentModal = ({ handleMode, remainingAmount, eventId, refetch }) => {
       </form>
       <div
         className="absolute right-6 top-6 cursor-pointer"
-        onClick={() => handleMode(null)}
+        onClick={() => { if (!busy.current) handleMode(null); }}
       >
         <X className="w-[1.3rem] h-[1.3rem] text-red-700" weight="bold" />
       </div>

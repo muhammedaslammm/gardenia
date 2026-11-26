@@ -1,5 +1,4 @@
 import {
-  getBufferDefaults,
   getDateRecords,
   getOccupiedEventWindow,
   intervalsOverlap,
@@ -16,12 +15,7 @@ const getBlockStat = async (date, stage, start_time, end_time) => {
     return { message: "Failed : Please provide a valid blocked time range." };
   }
 
-  const defaults = await getBufferDefaults();
-  const blockBuffer = defaults[stage] || { beforeMinutes: 120, afterMinutes: 120 };
-  const candidateWindow = {
-    start: start - blockBuffer.beforeMinutes * 60000,
-    end: end + blockBuffer.afterMinutes * 60000,
-  };
+  const candidateWindow = { start, end };
   const { events, blocks } = await getDateRecords(date);
 
   const eventOverlap = events.find((event) =>
@@ -33,8 +27,8 @@ const getBlockStat = async (date, stage, start_time, end_time) => {
 
   const blockOverlap = blocks.find((block) => {
     const existingWindow = {
-      start: new Date(block.start_time).getTime() - Number(block.before_buffer_minutes ?? 120) * 60000,
-      end: new Date(block.end_time).getTime() + Number(block.after_buffer_minutes ?? 120) * 60000,
+      start: new Date(block.start_time).getTime(),
+      end: new Date(block.end_time).getTime(),
     };
     return intervalsOverlap(candidateWindow, existingWindow);
   });

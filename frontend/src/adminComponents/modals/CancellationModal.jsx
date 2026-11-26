@@ -1,5 +1,7 @@
 import { Asterisk, Spinner, X } from "phosphor-react";
-import { useState } from "react";
+import { useState, useRef } from "react";
+
+import { toast } from "sonner";
 
 const CancellationModal = ({
   eventId,
@@ -21,6 +23,7 @@ const CancellationModal = ({
   const [amountError, setAmountError] = useState(false);
 
   const [loading, setLoading] = useState(false);
+  const submitting = useRef(false);
 
   const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
@@ -32,11 +35,16 @@ const CancellationModal = ({
   const handleRefundAmount = (e) => {
     setAmountError(false);
     let value = e.target.value;
-    if (Number(value) <= payable_amount) setRefundAmount(e.target.value);
+    if (/^\d*(?:\.\d{0,2})?$/.test(value) && Number(value) <= payable_amount) setRefundAmount(e.target.value);
   };
 
   const cancelEvent = async () => {
-    if (!refundAmount.toString().trim()) setAmountError(true);
+    if (submitting.current) return;
+    if (!refundAmount.toString().trim()) {
+      setAmountError(true);
+      return;
+    }
+    submitting.current = true;
     try {
       setLoading(true);
       const response = await fetch(
@@ -51,13 +59,16 @@ const CancellationModal = ({
         }
       );
       const result = await response.json();
-      setLoading(false);
       if (!response.ok) throw new Error(result.message);
-      console.log(result.message);
+      toast.success(result.message || "Event cancelled.");
       refetch();
       handleMode(null);
     } catch (error) {
       console.log("cancellation error:", error.message);
+      toast.error(error.message || "Cancellation failed.");
+    } finally {
+      submitting.current = false;
+      setLoading(false);
     }
   };
 
@@ -69,7 +80,7 @@ const CancellationModal = ({
         </div>
         <X
           className="w-[1.3rem] h-[1.3rem] text-red-700 cursor-pointer"
-          onClick={() => handleMode(null)}
+          onClick={() => { if (!submitting.current) handleMode(null); }}
         />
       </div>
       <div className="py-2 text-neutral-700 italic">
@@ -96,7 +107,7 @@ const CancellationModal = ({
           </div>
 
           <input
-            type="number"
+            type="text" inputMode="decimal"
             className={`modal--input ${
               reScheduled && "cursor-not-allowed opacity-70"
             }`}

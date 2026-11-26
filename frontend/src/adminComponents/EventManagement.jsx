@@ -167,6 +167,7 @@ const EventManagement = () => {
         <button
           className="w-1/6 self-end py-2 px-2 bg-green-800 text-white font-medium cursor-pointer "
           type="submit"
+          disabled={stat === "loading"}
         >
           {stat === "loading" ? (
             <div className="flex items-center justify-center gap-2">

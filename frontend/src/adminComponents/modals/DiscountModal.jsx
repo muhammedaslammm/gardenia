@@ -1,3 +1,5 @@
+import { useRef } from "react";
+import { toast } from "sonner";
 import { X } from "phosphor-react";
 import ModalLabel from "./ModalLabel";
 import { useForm } from "react-hook-form";
@@ -13,10 +15,14 @@ const DiscountModal = ({ handleMode, eventId, remainingAmount, refetch }) => {
   } = useForm({ defaultValues: { paid_amount: "", payment_type: "discount" } });
 
   let [loading, setLoading] = useState(false);
+  const busy = useRef(false);
 
   let BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
   const submitDiscount = async (values) => {
+    if (busy.current) return;
+    if (!window.confirm("Record this entry permanently?")) return;
+    busy.current = true;
     try {
       setLoading(true);
       let response = await fetch(
@@ -30,15 +36,16 @@ const DiscountModal = ({ handleMode, eventId, remainingAmount, refetch }) => {
           credentials: "include",
         }
       );
-      setLoading(false);
+
       const result = await response.json();
       if (!response.ok) throw new Error(result.message);
       reset();
       handleMode(null);
       refetch();
     } catch (error) {
+      toast.error(error.message);
       console.log("discount creation failure:", error.message);
-    }
+    } finally { busy.current = false; setLoading(false); }
   };
 
   return (
@@ -60,11 +67,11 @@ const DiscountModal = ({ handleMode, eventId, remainingAmount, refetch }) => {
           <div className="w-full space-y-1">
             <ModalLabel title="Discount Amount" error={errors.paid_amount} />
             <input
-              type="number"
+              type="text" inputMode="decimal"
               className="modal--input w-full"
               {...register("paid_amount", {
                 required: true,
-                validate: (v) => Number(v) <= Number(remainingAmount),
+                validate: (v) => /^\d+(?:\.\d{1,2})?$/.test(v) && Number(v)>0 && Number(v) <= Number(remainingAmount),
               })}
             />
           </div>
@@ -82,7 +89,7 @@ const DiscountModal = ({ handleMode, eventId, remainingAmount, refetch }) => {
 
       <div
         className="absolute right-6 top-6 cursor-pointer"
-        onClick={() => handleMode(null)}
+        onClick={() => { if (!busy.current) handleMode(null); }}
       >
         <X className="w-[1.3rem] h-[1.3rem] text-red-700" weight="bold" />
       </div>
