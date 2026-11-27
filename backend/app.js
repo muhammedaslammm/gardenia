@@ -13,6 +13,10 @@ import galleryRouter from "./routers/gallery.routes.js";
 import clientRouter from "./routers/ClientRouter.js";
 import bookingSettingsRouter from "./routers/BookingSettingsRouter.js";
 
+import AppError from "./utils/AppError.js";
+import errorHandler from "./middlewares/errorHandler.js";
+import notFound from "./middlewares/notFound.js";
+
 const app = express();
 const allowedOrigins = [
   "http://localhost:5173",
@@ -26,7 +30,7 @@ app.use(
       if (!origin || allowedOrigins.includes(origin)) {
         callback(null, true);
       } else {
-        callback(new Error("Not allowed by CORS"));
+        callback(new AppError("Origin not allowed.", 403));
       }
     },
     credentials: true,
@@ -46,5 +50,11 @@ app.use("/api", eventDateRouter);
 app.use("/api", blockRouter);
 app.use("/api", enquiryRouter);
 app.use("/api", galleryRouter);
+
+// Unknown endpoints
+app.use(notFound);
+
+// Centralized error handling
+app.use(errorHandler);
 
 export default app;

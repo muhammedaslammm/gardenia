@@ -1,3 +1,4 @@
+import AppError from "./AppError.js";
 import mongoose from "mongoose";
 import EventDate from "../models/DateModel.js";
 
@@ -8,7 +9,7 @@ export const lockBookingDate = async (date) => {
   const normalized = new Date(`${date}T00:00:00.000Z`);
   if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
       !Number.isFinite(normalized.getTime()) || normalized.toISOString().slice(0, 10) !== date) {
-    throw Object.assign(new Error("Invalid booking date"), { statusCode: 400 });
+    throw new AppError("Invalid booking date", 400);
   }
   // Both halls contend on the same unique date document. The write is real,
   // even when availability statuses do not change.

@@ -4,11 +4,9 @@ import EventDate from "../models/DateModel.js";
 import BookingSettings from "../models/BookingSettingsModel.js";
 
 const DEFAULT_BUFFER = { beforeMinutes: 120, afterMinutes: 120 };
-const MINUTE = 60 * 1000;
 
 const toMillis = (value) => new Date(value).getTime();
 const dayPart = (event) => {
-  const { start } = event.window || getEventWindow(event);
 
   const actualStart = toMillis(event.start_time);
   const actualEnd = toMillis(event.end_time);
@@ -18,16 +16,12 @@ const dayPart = (event) => {
 
   if (actualStart < noon && actualEnd > fourPm) return null;
 
-  return start < noon ? "after" : "before";
+  return actualStart < noon ? "after" : "before";
 };
 
 const getEventWindow = (event) => ({
-  start:
-    toMillis(event.start_time) -
-    Number(event.before_buffer_minutes ?? 120) * MINUTE,
-  end:
-    toMillis(event.end_time) +
-    Number(event.after_buffer_minutes ?? 120) * MINUTE,
+  start: toMillis(event.start_time),
+  end: toMillis(event.end_time),
 });
 
 const overlaps = (a, b) => a.start < b.end && a.end > b.start;
@@ -98,8 +92,6 @@ export const checkEventAvailability = async ({
   stage,
   start_time,
   end_time,
-  before_buffer_minutes = 120,
-  after_buffer_minutes = 120,
   excludeEventId,
 }) => {
   if (!["main_hall", "mini_hall"].includes(stage)) {
@@ -120,10 +112,7 @@ export const checkEventAvailability = async ({
   }
 
   const { events, blocks } = await getDateRecords(date, excludeEventId);
-  const candidate = {
-    start: start - Number(before_buffer_minutes) * MINUTE,
-    end: end + Number(after_buffer_minutes) * MINUTE,
-  };
+  const candidate = { start, end };
 
   if (events.length >= 2) {
     return {
@@ -155,7 +144,7 @@ export const checkEventAvailability = async ({
     return {
       available: false,
       message:
-        "Booking failed. The requested time, including buffers, conflicts with an existing booking.",
+        "Booking failed. The requested time or session conflicts with an existing booking.",
     };
   }
   const blocksToRemove = conflictingBlocks([...events, proposed], blocks);
@@ -280,5 +269,5 @@ export const refreshDateEventStats = async (date) => {
   return stats;
 };
 
-export const getOccupiedEventWindow = getEventWindow;
+export const getActualEventWindow = getEventWindow;
 export const intervalsOverlap = overlaps;

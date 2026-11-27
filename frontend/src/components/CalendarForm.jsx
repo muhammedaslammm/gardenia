@@ -74,21 +74,7 @@ const CalendarForm = ({ util, details_loading, open }) => {
             blocking for you in any way. Confirmation is made only after further
             verification.
           </div>
-          <div
-            className=" p-1 md:p-2 my-2 text-[.8rem] lg:text-[1.1rem] leading-[1.2rem] lg:leading-[1.7rem]"
-            style={{ color: message.color, backgroundColor: message.bg }}
-          >
-            {message.text}
-          </div>
-          <div
-            className=" p-1 md:p-2 text-[.8rem] lg:text-[1.1rem] leading-[1.2rem] lg:leading-[1.7rem]"
-            style={{
-              color: block_message.color,
-              backgroundColor: block_message.bg,
-            }}
-          >
-            {block_message.text}
-          </div>
+          <p>Please contact our administration to confirm venue availability.</p>
         </>
       )}
       <form

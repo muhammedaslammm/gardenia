@@ -1,6 +1,7 @@
+import AppError from "./AppError.js";
 // Monetary arithmetic uses integer paise; persisted values remain rupees.
 export function toPaise(value, label = 'Amount', allowZero = false) {
-  const invalid = () => Object.assign(new Error(`${label} must be ${allowZero ? 'non-negative' : 'positive'} with at most two decimal places`), { statusCode: 400 });
+  const invalid = () => new AppError(`${label} must be ${allowZero ? 'non-negative' : 'positive'} with at most two decimal places`, 400);
   if (!['string', 'number'].includes(typeof value)) throw invalid();
   const text = String(value).trim();
   if (!/^\d+(?:\.\d{1,2})?$/.test(text)) throw invalid();
@@ -12,7 +13,7 @@ export function toPaise(value, label = 'Amount', allowZero = false) {
 }
 export const paymentModes = ['cash', 'bank_transfer', 'upi', 'bank_card'];
 export function validateInitialPayment(data, required = false) {
-  const reject = message => { throw Object.assign(new Error(message), { statusCode: 400 }); };
+  const reject = message => { throw new AppError(message, 400); };
   const blank = v => v == null || v === '';
   const paid = blank(data.paid_amount) ? 0 : toPaise(data.paid_amount, 'Paid amount', true);
   if (blank(data.total_amount)) {

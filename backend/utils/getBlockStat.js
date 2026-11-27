@@ -1,6 +1,6 @@
 import {
   getDateRecords,
-  getOccupiedEventWindow,
+  getActualEventWindow,
   intervalsOverlap,
 } from "../services/availabilityService.js";
 
@@ -19,10 +19,10 @@ const getBlockStat = async (date, stage, start_time, end_time) => {
   const { events, blocks } = await getDateRecords(date);
 
   const eventOverlap = events.find((event) =>
-    intervalsOverlap(candidateWindow, getOccupiedEventWindow(event)),
+    intervalsOverlap(candidateWindow, getActualEventWindow(event)),
   );
   if (eventOverlap) {
-    return { message: "Failed : Time slot overlaps an existing event's occupied period." };
+    return { message: "Failed : Time slot overlaps an existing event's actual event time." };
   }
 
   const blockOverlap = blocks.find((block) => {

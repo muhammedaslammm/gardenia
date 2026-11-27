@@ -12,7 +12,6 @@ const useEvents2 = (eventId = null) => {
     reset,
     watch,
     setError,
-    setValue,
     formState: { dirtyFields, errors },
   } = useForm({
     defaultValues: {
@@ -22,8 +21,6 @@ const useEvents2 = (eventId = null) => {
       event_name: "",
       start_time: "",
       end_time: "",
-      before_buffer_hours: 2,
-      after_buffer_hours: 2,
       booker_name: "",
       address: "",
       phone_number_1: "",
@@ -39,8 +36,6 @@ const useEvents2 = (eventId = null) => {
   const date = dayjs(searchParams.get("date")).format("YYYY-MM-DD");
 
   const [dateInfo, setDateInfo] = useState(null);
-  const [bookingSettings, setBookingSettings] = useState(null);
-  const selectedStage = watch("stage");
   const [cancelledEvents, setCancelledEvents] = useState(null);
   const [selected, setSelected] = useState(null);
   const [crossedMidnight, setCrossedMidnight] = useState(null);
@@ -49,30 +44,6 @@ const useEvents2 = (eventId = null) => {
 
   const navigate = useNavigate();
 
-  useEffect(() => {
-    const loadBookingSettings = async () => {
-      try {
-        const result = await apiRequest("/api/booking-settings");
-        setBookingSettings(result.hallBuffers);
-      } catch (error) {
-        console.error("Booking settings load failed:", error.message);
-        toast.error("Could not load default booking buffers.");
-      }
-    };
-    loadBookingSettings();
-  }, []);
-
-  useEffect(() => {
-    if (eventId || !selectedStage || !bookingSettings?.[selectedStage]) return;
-
-    const defaults = bookingSettings[selectedStage];
-    setValue("before_buffer_hours", (defaults.beforeMinutes ?? 120) / 60, {
-      shouldDirty: false,
-    });
-    setValue("after_buffer_hours", (defaults.afterMinutes ?? 120) / 60, {
-      shouldDirty: false,
-    });
-  }, [selectedStage, bookingSettings, eventId, setValue]);
 
   useEffect(() => {
     const getData = async () => {
@@ -116,10 +87,6 @@ const useEvents2 = (eventId = null) => {
 
         reset({
           ...result.event,
-          before_buffer_hours:
-            Number(result.event.before_buffer_minutes ?? 120) / 60,
-          after_buffer_hours:
-            Number(result.event.after_buffer_minutes ?? 120) / 60,
           total_amount: "",
           payment_type: "",
           paid_amount: "",
