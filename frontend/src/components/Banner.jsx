@@ -67,9 +67,9 @@ const Banner = ({ func }) => {
             </div>
             <Link
               className="banner-button bg-green-900 hover:bg-green-800 transition-colors text-white font--inter-tight"
-              to="/calendar"
+              to="/check-availability"
             >
-              View Our Calendar
+              Check Event Availability
             </Link>
           </div>
         </div>

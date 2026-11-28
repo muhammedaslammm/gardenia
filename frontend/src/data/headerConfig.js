@@ -26,7 +26,7 @@ const headerConfig = {
     },
     { title: "Careers", path: "/careers" },
     { title: "Gallery", path: "/gallery" },
-    { title: "Calendar", path: "/calendar" },
+    { title: "Check Availability", path: "/check-availability" },
   ],
   spaces: [
     {
@@ -41,6 +41,9 @@ const headerConfig = {
       title: "Mini Hall",
       path: "/spaces/2",
     },
+    { title: "Careers", path: "/careers" },
+    { title: "Gallery", path: "/gallery" },
+    { title: "Check Availability", path: "/check-availability" },
   ],
   careers: [
     {
@@ -50,7 +53,7 @@ const headerConfig = {
 
     { title: "Careers", path: "/careers" },
     { title: "Gallery", path: "/gallery" },
-    { title: "Calendar", path: "/calendar" },
+    { title: "Check Availability", path: "/check-availability" },
   ],
   terms: [
     {
@@ -60,9 +63,9 @@ const headerConfig = {
 
     { title: "Careers", path: "/careers" },
     { title: "Gallery", path: "/gallery" },
-    { title: "Calendar", path: "/calendar" },
+    { title: "Check Availability", path: "/check-availability" },
   ],
-  calendar: [
+  "check-availability": [
     {
       title: "Home",
       path: "/",
@@ -70,7 +73,7 @@ const headerConfig = {
 
     { title: "Careers", path: "/careers" },
     { title: "Gallery", path: "/gallery" },
-    { title: "Calendar", path: "/calendar" },
+    { title: "Check Availability", path: "/check-availability" },
   ],
   gallery: [
     {
@@ -80,7 +83,7 @@ const headerConfig = {
 
     { title: "Careers", path: "/careers" },
     { title: "Gallery", path: "/gallery" },
-    { title: "Calendar", path: "/calendar" },
+    { title: "Check Availability", path: "/check-availability" },
   ],
 };
 

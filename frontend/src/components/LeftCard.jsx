@@ -1,14 +1,16 @@
-import { ArrowCircleUpRight } from "phosphor-react";
+import { ArrowCircleUpRight, ArrowRight } from "phosphor-react";
 
 const LeftCard = ({ data }) => {
   return (
-    <section className="flex-col space-y-8 ">
+    <section className="flex-col space-y-8 group">
       <div className="flex flex-col lg:gap-1">
-        <div className="flex items-center justify-between">
+        <div className="flex items-end justify-between">
           <h3 className="block md:text-[1rem] lg:text-[1.2rem] text-[#0f592e] font-semibold uppercase ">
             {data.id}. {data.name}
           </h3>
-          <ArrowCircleUpRight className="text-[1.7rem] text-[#0f592e]" />
+          <div className="font--inter-tight text-[#0f592e] font-medium text-[1rem] lg:text-[1.1rem] tracking-wide flex items-center gap-2 group-hover:translate-x-1 transition-transform">
+            View more <ArrowRight weight="bold" />
+          </div>
         </div>
 
         <p className="text-[1rem] md:text-[1rem] lg:text-[1.15rem] leading-[1.5rem] lg:leading-[1.65rem]">

@@ -18,7 +18,7 @@ import Events from "./adminComponents/Events.jsx";
 import Jobs from "./adminComponents/Jobs.jsx";
 import EventManagement from "./adminComponents/EventManagement.jsx";
 import EventData from "./adminComponents/EventData.jsx";
-import Calendar from "./pages/Calendar.jsx";
+import CheckAvailability from "./pages/CheckAvailability.jsx";
 import Enquiries from "./adminComponents/Enquiries.jsx";
 import Gallery from "./adminComponents/Gallery.jsx";
 import Staffs from "./adminComponents/Staffs.jsx";
@@ -43,7 +43,8 @@ const router = createBrowserRouter([
           { path: "spaces/:id", element: <Space /> },
           { path: "terms", element: <Terms /> },
           { path: "careers", element: <Careers /> },
-          { path: "calendar", element: <Calendar /> },
+          { path: "check-availability", element: <CheckAvailability /> },
+          { path: "calendar", element: <Navigate to="/check-availability" replace /> },
           { path: "gallery", element: <GalleryPage /> },
         ],
       },
