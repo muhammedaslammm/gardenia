@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 const Schema = new mongoose.Schema(
   {
     booking_number: { type: Number },
+    reschedule_count: { type: Number, default: 0, min: 0, validate: Number.isSafeInteger },
     date: { type: String },
     stage: { type: String, enum: ["main_hall", "mini_hall", "outdoor_space"] },
     event: { type: String },

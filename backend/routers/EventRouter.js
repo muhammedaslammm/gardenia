@@ -1,3 +1,4 @@
+import { rescheduleEvent } from "../controllers/RescheduleController.js";
 import { objectId, bodyObject } from "../utils/requestValidation.js";
 import express from "express";
 import {
@@ -31,6 +32,7 @@ router.get("/events/search", authenticate, getSearch);
 router.get("/events/cancel", authenticate, getCancelledEvents);
 router.get("/events/:id", authenticate, getEvent);
 router.post("/events", authenticate, bodyObject, createEvent);
+router.patch("/events/:id/reschedule", authenticate, bodyObject, rescheduleEvent);
 router.patch("/events/:id", authenticate, bodyObject, updateEvent);
 router.delete("/events/:id", authenticate, deleteEvent);
 

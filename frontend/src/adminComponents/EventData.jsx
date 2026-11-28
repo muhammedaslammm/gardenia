@@ -1,3 +1,4 @@
+import RescheduleModal from "./modals/RescheduleModal";
 import {
   ArrowSquareOut,
   CaretRight,
@@ -27,6 +28,16 @@ const EventData = () => {
   } = useEventData(id);
   let { user } = useContext(AuthContext);
 
+  const indiaDay = (value) =>
+    new Date(+new Date(value) + 330 * 60000).toISOString().slice(0, 10);
+  const canReschedule =
+    data &&
+    !data.cancelled &&
+    (["owner", "supervisor"].includes(user?.role) ||
+      (user?.role === "staff" &&
+        data.timeline?.[0]?.username === user.username &&
+        data.createdAt &&
+        indiaDay(data.createdAt) === indiaDay(Date.now())));
   const finalized = data?.payment?.total_amount != null;
   let isPast = dayjs(data?.date).isBefore(dayjs());
 
@@ -88,37 +99,45 @@ const EventData = () => {
                   <div
                     className={`px-2 py-1.5 ${cancelData ? "text-red-800 bg-red-100/80" : "text-green-800 bg-green-100/80"}`}
                   >{`Event : ${data?.event}`}</div>
-                </div>
-                <div className="flex items-center gap-2">
-                  {sourceData && (
-                    <div
-                      className={`px-2 py-1.5 text-neutral-800 bg-neutral-200/80`}
-                    >
-                      Rescheduled Event from booking #{sourceData}
+                  {(data?.reschedule_count ?? 0) > 0 && (
+                    <div className="inline-block px-2 py-1.5 text-amber-800 bg-amber-100">
+                      Rescheduled{" "}
+                      {data.reschedule_count === 1
+                        ? "once"
+                        : `${data.reschedule_count} times`}
                     </div>
                   )}
-                  {cancelData?.reScheduled && cancelData.reScheduledEvent ? (
-                    <div className="px-2 py-1.5 text-red-800 bg-red-100/80">
-                      Event Rescheduled.{" "}
-                      <Link
-                        className="underline"
-                        to={`/admin/events/${cancelData.reScheduledEvent._id}`}
-                      >
-                        View event
-                      </Link>
-                    </div>
-                  ) : cancelData?.reScheduled ? (
-                    <>
-                      <div className="px-2 py-1.5 text-red-800 bg-red-100/80 ">
-                        Event Cancelled.
-                      </div>
-                      <div className="px-2 py-1.5 text-yellow-600 bg-yellow-100/80">
-                        Event listed to reschedule
-                      </div>
-                    </>
-                  ) : cancelData ? (
+                  {cancelData && (
                     <div className="px-2 py-1.5 text-red-800 bg-red-100/80">
                       Event Cancelled.
+                    </div>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  {canReschedule && (
+                    <button
+                      className="bg-green-900 text-white font-medium py-2 px-4 cursor-pointer"
+                      onClick={() => handleMode("reschedule")}
+                    >
+                      Reschedule Event
+                    </button>
+                  )}
+                  {!isPast && !data?.cancelled && (
+                    <button
+                      className="text-red-800 bg-red-100 font-medium py-2 px-4 cursor-pointer"
+                      onClick={() => handleMode("cancellation")}
+                    >
+                      Cancel this Event
+                    </button>
+                  )}
+                  {["owner", "supervisor", "staff"].includes(user?.role) &&
+                  !data?.cancelled ? (
+                    <div className="self-end bg-black text-white font-medium py-2 px-4 cursor-pointer">
+                      <Link
+                        to={`/admin/events/event-management?date=${data?.date}&event=${id}`}
+                      >
+                        Update this Event
+                      </Link>
                     </div>
                   ) : (
                     <></>
@@ -199,8 +218,14 @@ const EventData = () => {
                           {`${tl.payment_type} Amount ${tl.payment_mode ? `(${tl.payment_mode})` : ""}`}
                         </div>
                         <div>
-                          {(tl.recorded_by ? [tl.recorded_by] : tl.timeline ?? []).map((tl2, index) => (
-                            <div key={index} className="text-[.9rem] flex justify-between items-center gap-2 italic text-neutral-700">
+                          {(tl.recorded_by
+                            ? [tl.recorded_by]
+                            : (tl.timeline ?? [])
+                          ).map((tl2, index) => (
+                            <div
+                              key={index}
+                              className="text-[.9rem] flex justify-between items-center gap-2 italic text-neutral-700"
+                            >
                               <div>
                                 {tl2.note
                                   ? tl2.note
@@ -284,34 +309,20 @@ const EventData = () => {
                 )}
               </section>
             </section>
-            <div className="flex gap-2 self-end mt-8">
-              {!isPast && !data?.cancelled && (
-                <button
-                  className="text-red-800 bg-red-100 font-medium py-2 px-4 cursor-pointer"
-                  onClick={() => handleMode("cancellation")}
-                >
-                  Cancel this Event
-                </button>
-              )}
-              {["owner", "supervisor", "staff"].includes(user?.role) &&
-              !data?.cancelled ? (
-                <div className="self-end bg-black text-white font-medium py-2 px-4 cursor-pointer">
-                  <Link
-                    to={`/admin/events/event-management?date=${data?.date}&event=${id}`}
-                  >
-                    Update this Event
-                  </Link>
-                </div>
-              ) : (
-                <></>
-              )}
-            </div>
+            <div className="flex gap-2 self-end mt-8"></div>
           </>
         )}
       </div>
       {mode &&
         createPortal(
           <div className="fixed inset-0 bg-black/30 flex justify-center items-center z-200">
+            {mode === "reschedule" && (
+              <RescheduleModal
+                event={data}
+                handleMode={handleMode}
+                refetch={getEventData}
+              />
+            )}
             {mode === "finalize" && (
               <FinalizeAmountModal
                 eventId={id}
