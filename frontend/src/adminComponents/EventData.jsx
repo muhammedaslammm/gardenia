@@ -58,7 +58,7 @@ const EventData = () => {
         <CaretRight className="inline-block w-4 h-4 mb-1 mx-1" />
         <span>Event Details</span>
       </div>
-      <div className="mt-4 flex flex-col gap-4">
+      <div className="mt-4 flex flex-col gap-2">
         {dataLoading ? (
           <>
             <div className="animation--container w-full h-[8rem]">
@@ -92,15 +92,15 @@ const EventData = () => {
                 </div>
               </div>
               <div className="flex justify-between items-center">
-                <div className="flex gap-2">
+                <div className="flex items-center gap-2 font-medium">
                   <div
-                    className={`capitalize px-2 py-1.5 ${cancelData ? "text-red-800 bg-red-100/80" : "text-green-800 bg-green-100/80"} `}
+                    className={` capitalize px-2 py-1.5 ${cancelData ? "text-red-800 bg-red-100/80" : "text-green-800 bg-green-100/80"} `}
                   >{`Stage : ${data?.stage.split("_").join(" ")}`}</div>
                   <div
-                    className={`px-2 py-1.5 ${cancelData ? "text-red-800 bg-red-100/80" : "text-green-800 bg-green-100/80"}`}
+                    className={` capitalize px-2 py-1.5 ${cancelData ? "text-red-800 bg-red-100/80" : "text-green-800 bg-green-100/80"}`}
                   >{`Event : ${data?.event}`}</div>
                   {(data?.reschedule_count ?? 0) > 0 && (
-                    <div className="inline-block px-2 py-1.5 text-amber-800 bg-amber-100">
+                    <div className=" capitalize inline-block px-2 py-1.5 text-amber-800 bg-amber-100">
                       Rescheduled{" "}
                       {data.reschedule_count === 1
                         ? "once"
@@ -108,44 +108,14 @@ const EventData = () => {
                     </div>
                   )}
                   {cancelData && (
-                    <div className="px-2 py-1.5 text-red-800 bg-red-100/80">
-                      Event Cancelled.
+                    <div className=" capitalize px-2 py-1.5 text-red-800 bg-red-100/80">
+                      Event Cancelled
                     </div>
-                  )}
-                </div>
-                <div className="flex items-center gap-2">
-                  {canReschedule && (
-                    <button
-                      className="bg-green-900 text-white font-medium py-2 px-4 cursor-pointer"
-                      onClick={() => handleMode("reschedule")}
-                    >
-                      Reschedule Event
-                    </button>
-                  )}
-                  {!isPast && !data?.cancelled && (
-                    <button
-                      className="text-red-800 bg-red-100 font-medium py-2 px-4 cursor-pointer"
-                      onClick={() => handleMode("cancellation")}
-                    >
-                      Cancel this Event
-                    </button>
-                  )}
-                  {["owner", "supervisor", "staff"].includes(user?.role) &&
-                  !data?.cancelled ? (
-                    <div className="self-end bg-black text-white font-medium py-2 px-4 cursor-pointer">
-                      <Link
-                        to={`/admin/events/event-management?date=${data?.date}&event=${id}`}
-                      >
-                        Update this Event
-                      </Link>
-                    </div>
-                  ) : (
-                    <></>
                   )}
                 </div>
               </div>
             </div>
-            <section className="w-full space-y-1 mt-4 mb-4">
+            <section className="w-full space-y-2 mt-4 mb-4">
               <div className="font-medium">Contact Information</div>
               <div className="bg-white border border-neutral-400">
                 <div className="grid grid-cols-4 text-center border-b border-neutral-400">
@@ -165,14 +135,14 @@ const EventData = () => {
               </div>
             </section>
             <section className="w-full space-y-4">
-              <section className="flex flex-col gap-1">
-                <div className="flex justify-between items-center">
+              <section className="flex flex-col gap-2">
+                <div className="flex justify-between items-end">
                   <div className="font-medium">Payment Information</div>
                   {!dataLoading && (
-                    <div className="flex gap-4">
+                    <div className="flex items-center gap-2">
                       {!finalized && !data?.cancelled && (
                         <button
-                          className="text-purple-800 underline"
+                          className="border border-black text-black bg-white hover:bg-neutral-100 transition-colors font-medium  px-2 py-1 cursor-pointer"
                           onClick={() => handleMode("finalize")}
                         >
                           Finalize amount
@@ -182,7 +152,7 @@ const EventData = () => {
                         !data?.payment.payment_settled &&
                         !data?.cancelled && (
                           <div
-                            className="text-purple-800 hover:underline cursor-pointer"
+                            className="border border-black text-black bg-white hover:bg-neutral-100 transition-colors font-medium  px-2 py-1 cursor-pointer "
                             onClick={() => handleMode("discount")}
                           >
                             Add discount
@@ -193,7 +163,7 @@ const EventData = () => {
                         data?.payment.remaining_amount > 0 &&
                         !data?.cancelled && (
                           <button
-                            className="text-red-700 hover:text-red-500 transition-colors hover:underline cursor-pointer"
+                            className="border border-red-800 text-red-800 bg-white hover:bg-red-50/50 transition-colors font-medium  px-2 py-1 cursor-pointer "
                             onClick={() => handleMode("new")}
                           >
                             Add new payment
@@ -269,7 +239,7 @@ const EventData = () => {
                   <div className="">Add-ons / Supplemental Charges</div>
                   {!data?.cancelled && (
                     <button
-                      className="hover:text-violet-800 transition-colors cursor-pointer underline"
+                      className="border border-black text-black bg-white hover:bg-neutral-100 transition-colors font-medium  px-2 py-1 cursor-pointer"
                       onClick={() => handleMode("expence")}
                     >
                       Add charges
@@ -309,7 +279,34 @@ const EventData = () => {
                 )}
               </section>
             </section>
-            <div className="flex gap-2 self-end mt-8"></div>
+            <div className="self-end flex items-center gap-2 mt-8">
+              {!isPast && !data?.cancelled && (
+                <button
+                  className="text-red-800 border border-red-800 bg-white hover:bg-red-50/50 transition-colors font-medium  px-2 py-1 cursor-pointer "
+                  onClick={() => handleMode("cancellation")}
+                >
+                  Cancel this event
+                </button>
+              )}
+              {["owner", "supervisor", "staff"].includes(user?.role) &&
+                !data?.cancelled && (
+                  <div className="border border-black text-black bg-white hover:bg-neutral-100 transition-colors font-medium  px-2 py-1 cursor-pointer ">
+                    <Link
+                      to={`/admin/events/event-management?date=${data?.date}&event=${id}`}
+                    >
+                      Update event
+                    </Link>
+                  </div>
+                )}
+              {canReschedule && (
+                <button
+                  className="bg-black border border-black text-white font-medium  px-2 py-1 cursor-pointer "
+                  onClick={() => handleMode("reschedule")}
+                >
+                  Reschedule event
+                </button>
+              )}
+            </div>
           </>
         )}
       </div>
