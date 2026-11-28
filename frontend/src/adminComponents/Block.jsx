@@ -1,3 +1,4 @@
+import { apiRequest } from "../utils/api";
 import { useState, useRef } from "react";
 import dayjs from "dayjs";
 import { Trash, Spinner } from "phosphor-react";
@@ -14,7 +15,7 @@ const Block = ({
   fetchEvents,
   close,
 }) => {
-  const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
+
   const [loading, setLoading] = useState(false);
   const submitting = useRef(false);
   const deleteBlock = async () => {
@@ -22,18 +23,17 @@ const Block = ({
     submitting.current = true;
     setLoading(true);
     try {
-      let res = await fetch(`${BACKEND_URL}/api/admin/block/${id}`, {
+      const data = await apiRequest(`/api/admin/block/${id}`, {
         method: "DELETE",
         credentials: "include",
       });
-      let data = await res.json();
-      if (!res.ok) throw new Error(data.message);
+      
       toast.success(data.message);
       fetchEvents();
       refetch();
       close();
     } catch (err) {
-      toast.error("Something Went Wrong");
+      toast.error(err.message);
       console.log(err.message);
     } finally {
       submitting.current = false;

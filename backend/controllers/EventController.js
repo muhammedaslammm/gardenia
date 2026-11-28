@@ -1,3 +1,14 @@
+import {
+  validateBooking,
+  bookingFields,
+  sameBookingDay,
+  objectId,
+  pick,
+  invalid,
+  text,
+  literalRegex,
+  dateRange,
+} from "../utils/requestValidation.js";
 import AppError from "../utils/AppError.js";
 import {
   toPaise,
@@ -31,6 +42,9 @@ import {
 } from "../utils/resendEmailService.js";
 
 export const createEvent = async (req, res) => {
+  validateBooking(req.body);
+  sameBookingDay(req.body.date, req.body.start_time, req.body.end_time);
+  if (req.body.selected) objectId(req.body.selected, "selected event");
   return await bookingTransaction(res, async (res, afterCommit) => {
     const client_data = { ...req.body, ...validateInitialPayment(req.body) };
     let staff = await User.findOne({ _id: req.userId });
@@ -108,18 +122,27 @@ export const createEvent = async (req, res) => {
 
     afterCommit(() => sendEventCreationNotification(event));
 
-    return res.json({ message: "event created" });
+    return res.status(201).json({ message: "event created" });
   });
 };
 
 export const updateEvent = async (req, res) => {
   const { id } = req.params;
+  validateBooking(req.body, true);
+  if (Object.keys(req.body).some((k) => !bookingFields.includes(k)))
+    invalid("Invalid booking update fields.");
   return await bookingTransaction(res, async (res, afterCommit) => {
     const matching_event = await Event.findById(id);
-    if (!matching_event || matching_event.cancelled) {
+    if (!matching_event) {
       return res
         .status(404)
         .json({ message: "Updation Failed : Event not found" });
+    }
+
+    if (matching_event.cancelled) {
+      return res
+        .status(409)
+        .json({ message: "Cancelled events cannot be updated" });
     }
 
     if (
@@ -132,12 +155,7 @@ export const updateEvent = async (req, res) => {
     }
 
     await lockBookingDate(matching_event.date);
-    const {
-      start_time,
-      end_time,
-      stage,
-      ...rest
-    } = req.body;
+    const { start_time, end_time, stage, ...rest } = req.body;
 
     const nextStart = start_time
       ? new Date(start_time)
@@ -145,6 +163,7 @@ export const updateEvent = async (req, res) => {
     const nextEnd = end_time ? new Date(end_time) : matching_event.end_time;
     const nextStage = stage || matching_event.stage;
 
+    sameBookingDay(matching_event.date, nextStart, nextEnd);
     const availabilityChanged = Boolean(start_time || end_time || stage);
 
     const updateData = { ...rest };
@@ -294,6 +313,7 @@ export const getEvent = async (req, res) => {
         },
       ])
     )[0];
+    if (!event) return res.status(404).json({ message: "Event not found" });
     return res.json({ event });
   }
   let event = (
@@ -322,6 +342,7 @@ export const getEvent = async (req, res) => {
       },
     ])
   )[0];
+  if (!event) return res.status(404).json({ message: "Event not found" });
   if (event?.payment?.payment_timeline) {
     event.payment.payment_timeline = event.payment.payment_timeline.map(
       (entry) => ({
@@ -339,11 +360,17 @@ export const getEvents = async (req, res) => {
 };
 
 export const getSearch = async (req, res) => {
+  text(req.query.query, "search query", false, 200);
   let query_words = req.query.query.trim().split(/\s+/);
   let query_condition = query_words.map((word) => {
     let or = [
-      { event_name: { $regex: word, $options: "i" } },
-      { "contact_details.booker_name": { $regex: word, $options: "i" } },
+      { event_name: { $regex: literalRegex(word), $options: "i" } },
+      {
+        "contact_details.booker_name": {
+          $regex: literalRegex(word),
+          $options: "i",
+        },
+      },
     ];
     if (!Number.isNaN(Number(word))) or.push({ booking_number: Number(word) });
     return { $or: or };
@@ -412,10 +439,13 @@ export const finalizeAmount = async (req, res) => {
     },
     { runValidators: true },
   );
-  if (!result.matchedCount)
+  if (!result.matchedCount) {
+    if (!(await Event.exists({ _id: req.params.id })))
+      return res.status(404).json({ message: "Event not found" });
     return res.status(409).json({
-      message: "Event missing, cancelled or amount already finalized",
+      message: "Event cancelled or amount already finalized",
     });
+  }
   return res.json({ message: "Amount finalized" });
 };
 
@@ -499,6 +529,7 @@ export const getCharges = async (req, res) => {
   let charges = await Event.findById(req.params.id).select(
     "addon_charges -_id",
   );
+  if (!charges) return res.status(404).json({ message: "Event not found" });
   res.json({ charges });
 };
 
@@ -517,8 +548,9 @@ export const createCharges = async (req, res) => {
   const event = await Event.findById(req.params.id)
     .select("addon_charges cancelled")
     .lean();
-  if (!event || event.cancelled)
-    return res.status(409).json({ message: "Event missing or cancelled" });
+  if (!event) return res.status(404).json({ message: "Event not found" });
+  if (event.cancelled)
+    return res.status(409).json({ message: "Event cancelled" });
   const old = event.addon_charges || {};
   const previous = old.total_amount ?? 0;
   const sum = additions.reduce((n, item) => n + toPaise(item.amount), 0);
@@ -559,9 +591,26 @@ export const cancelEvent = async (req, res) => {
     let { username } = await User.findOne({ _id: req.userId }).select(
       "username",
     );
+    const { refundAmount, reScheduled, reasonNote } = req.body;
+    if (
+      !["string", "number"].includes(typeof refundAmount) ||
+      !/^\d+(?:\.\d{0,2})?$/.test(String(refundAmount)) ||
+      !Number.isFinite(Number(refundAmount))
+    )
+      invalid("Invalid refund amount.");
+    if (typeof reScheduled !== "boolean") invalid("Invalid reschedule flag.");
+    text(reasonNote, "reason note", true, 2000);
+    const paid = event.payment.payment_timeline.reduce(
+      (sum, p) =>
+        sum +
+        (p.payment_type === "discount" ? 0 : Math.round(p.paid_amount * 100)),
+      0,
+    );
+    if (Math.round(Number(refundAmount) * 100) > Math.max(0, paid))
+      invalid("Refund exceeds amount paid.");
     await Event.findByIdAndUpdate(id, { $set: { cancelled: true } });
     let cancelled_data = await CancelEventModel.create({
-      ...req.body,
+      ...pick(req.body, ["refundAmount", "reScheduled", "reasonNote"]),
       eventId: id,
       cancelledBy: username,
     });
@@ -700,6 +749,7 @@ export const getSourceDetail = async (req, res) => {
 };
 
 export const getEventsExcel = async (req, res) => {
+  dateRange(req.query);
   let { start_date, end_date } = req.query;
   let events = await Event.aggregate([
     {
@@ -818,6 +868,7 @@ export const getEventsExcel = async (req, res) => {
 };
 
 export const getPaymentsExcel = async (req, res) => {
+  dateRange(req.query);
   let { start_date, end_date } = req.query;
 
   let convertToUpperCase = (value) => {

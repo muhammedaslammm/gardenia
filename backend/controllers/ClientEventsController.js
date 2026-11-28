@@ -1,8 +1,10 @@
+import { dateOnly, monthYear } from "../utils/requestValidation.js";
 import EventDate from "../models/DateModel.js";
 import Gallery from "../models/gallery.model.js";
 
 export const getMonthEvents = async (req, res) => {
   let { month, year } = req.query;
+  monthYear(req.query);
 
   let month_start = new Date(year, parseInt(month) - 1, 1);
   let month_end = new Date(year, parseInt(month), 1);
@@ -65,6 +67,7 @@ export const getMonthEvents = async (req, res) => {
 
 export const getDateDetails = async (req, res) => {
   let { date } = req.params;
+  dateOnly(date);
   let data = await EventDate.aggregate([
     {
       $match: {

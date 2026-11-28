@@ -1,3 +1,5 @@
+import AppError from "../utils/AppError.js";
+import { text } from "../utils/requestValidation.js";
 import { PassThrough } from "stream";
 import mongoose from "mongoose";
 import Gallery from "../models/gallery.model.js";
@@ -27,6 +29,8 @@ const uploadToCloudinary = (file, folder_name) => {
     );
 
     const bufferStream = new PassThrough();
+    stream.on("error", reject);
+    bufferStream.on("error", reject);
     bufferStream.end(file.buffer);
     bufferStream.pipe(stream);
   });
@@ -34,6 +38,7 @@ const uploadToCloudinary = (file, folder_name) => {
 
 export const createFolder = async (req, res) => {
   let { folder_name } = req.body;
+  text(folder_name, "folder name");
   if (!folder_name?.trim())
     return res
       .status(400)
@@ -46,7 +51,7 @@ export const createFolder = async (req, res) => {
       .json({ message: "Folder creation failed due to duplicate name" });
 
   await Gallery.create({ folder_name });
-  return res.json({ message: "Folder successfully created" });
+  return res.status(201).json({ message: "Folder successfully created" });
 };
 
 export const addImages = async (req, res) => {
@@ -70,15 +75,42 @@ export const addImages = async (req, res) => {
     return res.status(404).json({ message: "Folder not found" });
   }
 
-  const uploadedImages = await Promise.all(
+  const results = await Promise.allSettled(
     uploadedFiles.map((file) => uploadToCloudinary(file, folder.folder_name)),
   );
+  const uploadedImages = results.filter(result => result.status === "fulfilled").map(result => result.value);
+  const cleanup = async () => {
+    const outcomes = await Promise.allSettled(uploadedImages.map(image => cloudinary.uploader.destroy(image.public_id)));
+    outcomes.forEach((outcome, index) => {
+      if (outcome.status === "rejected" || !["ok", "not_found"].includes(outcome.value?.result)) {
+        console.error("Gallery cleanup failed:", uploadedImages[index].public_id);
+      }
+    });
+  };
+  if (results.some(result => result.status === "rejected")) {
+    await cleanup();
+    throw new Error("Gallery upload batch failed");
+  }
 
-  await Gallery.findByIdAndUpdate(folderId, {
-    $push: { images: { $each: uploadedImages } },
-  });
+  // If the database write throws, its outcome may be unknown. Do not destroy
+  // images that could already be referenced by a committed database update.
+  let updated;
+  try {
+    updated = await Gallery.findByIdAndUpdate(folderId, {
+      $push: { images: { $each: uploadedImages } },
+    });
+  } catch (error) {
+    console.error("Gallery database update outcome uncertain:", folderId, uploadedImages.map(image => image.public_id));
+    throw error;
+  }
+  if (!updated) {
+    await cleanup();
+    throw new AppError("Folder no longer exists.", 404);
+  }
 
-  return res.status(200).json({ message: "Images uploaded successfully ----" });
+  return res
+    .status(201)
+    .json({ message: "Images uploaded successfully ----" });
 };
 
 export const deleteImages = async (req, res) => {
@@ -138,11 +170,12 @@ export const getFolderDetails = async (req, res) => {
   let folder = await Gallery.findOne({ _id: req.params.id }).select(
     "-updatedAt -__v -images.url",
   );
+  if (!folder) return res.status(404).json({ message: "Folder not found" });
   return res.status(200).json(folder);
 };
 
 export const deleteFolder = async (req, res) => {
-  let id = req.body?._id || req.params?.id;
+  let id = req.params.id;
 
   if (!id) {
     return res
@@ -177,7 +210,8 @@ export const deleteFolder = async (req, res) => {
   if (folder.folder_name) {
     const folderPath = `gardenia/${folder.folder_name}`;
     try {
-      const folderDeleteResult = await cloudinary.api.delete_folder(folderPath);
+      const folderDeleteResult =
+        await cloudinary.api.delete_folder(folderPath);
       if (
         folderDeleteResult.result !== "ok" &&
         folderDeleteResult.result !== "not_found"

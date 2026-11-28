@@ -51,7 +51,7 @@ const useEvents2 = (eventId = null) => {
         const result = await apiRequest(`/api/event-dates?date=${date}`);
         setDateInfo(result.date_result);
       } catch (error) {
-        console.log("event management fetch error:", error.message);
+        toast.error(error.message);
       }
     };
 
@@ -65,7 +65,7 @@ const useEvents2 = (eventId = null) => {
           const result = await apiRequest("/api/events/cancel");
           setCancelledEvents(result.events);
         } catch (error) {
-          console.log(error.message);
+          toast.error(error.message);
         }
       };
 
@@ -93,7 +93,7 @@ const useEvents2 = (eventId = null) => {
           payment_mode: "",
         });
       } catch (error) {
-        console.log("error:", error.message);
+        toast.error(error.message);
       }
     };
 
@@ -257,24 +257,8 @@ const useEvents2 = (eventId = null) => {
           }
         }
 
-        if (!eventId && error.status === 400) {
-          setError("payment_type", {
-            type: "manual",
-            message: error.message || "Failed : Detected payment type error",
-          });
-
-          toast.warning(error.message, { id: toastId });
-          return;
-        }
-
-        if (!eventId && error.status === 409) {
-          setError("booking_number", {
-            type: "manual",
-            message: "Booking number already taken",
-          });
-
-          toast.warning(error.message, { id: toastId });
-          return;
+        if (!eventId && error.status === 409 && /booking number already taken/i.test(error.message)) {
+          setError("booking_number", { type: "manual", message: error.message });
         }
 
         if (eventId && error.status === 401) {

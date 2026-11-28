@@ -1,3 +1,4 @@
+import { apiRequest } from "../utils/api";
 import { FilePlus } from "phosphor-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -10,7 +11,6 @@ const Gallery = () => {
   let [folders, setFolders] = useState(null);
   let [showModal, setShowModal] = useState(false);
 
-  let BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
   useEffect(() => {
     fetchFolders();
@@ -18,12 +18,11 @@ const Gallery = () => {
 
   let fetchFolders = async () => {
     try {
-      let response = await fetch(`${BACKEND_URL}/api/gallery-folders`, {
+      const data = await apiRequest(`/api/gallery-folders`, {
         method: "GET",
         credentials: "include",
       });
-      let data = await response.json();
-      if (!response.ok) throw new Error(data.message);
+      
       setFolders(data.folders);
     } catch (error) {
       console.log(error.message);

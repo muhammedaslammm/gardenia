@@ -1,3 +1,4 @@
+import { text, email, phone } from "../utils/requestValidation.js";
 import User from "../models/UserModel.js";
 import { getToken } from "../utils/jwt.js";
 import nodemailer from "nodemailer";
@@ -7,6 +8,7 @@ export const myDetails = async (req, res) => {
   let user = await User.findById(req.userId).select(
     "-password -createdAt -updatedAt -__v",
   );
+  if (!user) return res.status(401).json({ message: "User account not found. Please log in again." });
   return res.status(200).json({ user });
 };
 
@@ -271,7 +273,7 @@ export const deleteUser = async (req, res) => {
 
   const targetUser = await User.findById(id);
 
-  if (!targetUser) {
+  if (!targetUser || targetUser.deleted) {
     return res.status(404).json({
       message: "User not found.",
     });
@@ -311,6 +313,7 @@ export const userLogout = (req, res) => {
 // client enquiry
 export const clientEnquiry = async (req, res) => {
   const { client_name, client_email, phone_number } = req.body;
+  text(client_name,"client name"); email(client_email,"client email"); phone(phone_number,"phone number");
 
   let EMAIL_ID = process.env.EMAIL_ID;
   let APP_PASSWORD = process.env.APP_PASSWORD;
@@ -336,7 +339,7 @@ export const clientEnquiry = async (req, res) => {
   
   <div style="">
     <div style="margin-bottom:10px; text-transform:capitalize; font-weight:bold">Gardenia Convention Center Enquiry</div>
-  <div style="margin-bottom:5px;">Client Name: ${client_name}</div>
+  <div style="margin-bottom:5px;">Client Name: ${client_name.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c])}</div>
   <div style="margin-bottom:5px;">Client Email: ${client_email}</div>
   <div style="margin-bottom:5px;">Phone Number: ${phone_number}</div>
 </div>

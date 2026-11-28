@@ -1,3 +1,4 @@
+import { apiRequest } from "../utils/api";
 import { X } from "phosphor-react";
 import { useState } from "react";
 import { createPortal } from "react-dom";
@@ -5,18 +6,15 @@ import GalleryImageDeleteModal from "./modals/GalleryImageDeleteModal";
 
 const GalleryIMG = ({ folderID, img, refetch }) => {
   const [modal, setModal] = useState(false);
-  let BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
+
   let IMAGE_URL = import.meta.env.VITE_CLOUDINARY_IMAGE_URL;
 
   const deleteImage = async () => {
-    let response = await fetch(
-      `${BACKEND_URL}/api/gallery-folders/${folderID}/images/${img._id}`,
+    const data = await apiRequest(
+      `/api/gallery-folders/${folderID}/images/${img._id}`,
       { method: "DELETE", credentials: "include" },
     );
-
-    let data = await response.json().catch(() => ({}));
-
-    if (!response.ok) throw new Error(data.message || "Image failed to delete");
+      
     await refetch();
     return { message: data.message || "Image deleted" };
   };

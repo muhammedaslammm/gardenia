@@ -45,7 +45,7 @@ const useEvents = () => {
       setEventDates(result.dates);
     } catch (error) {
       console.error(error.message);
-      toast.error("Events failed to load.");
+      toast.error(error.message);
     } finally {
       setDatesLoading(false);
     }
@@ -79,7 +79,7 @@ const useEvents = () => {
 
       setselectedDateDetails(details);
     } catch (error) {
-      console.error(error.message);
+      toast.error(error.message);
     } finally {
       setDetailsLoading(false);
     }
@@ -125,7 +125,7 @@ const useEvents = () => {
 
       setEventDates((prev) => prev.filter((event) => event._id !== id));
     } catch (error) {
-      toast.error("Failed to Delete the event");
+      toast.error(error.message);
       console.error(error.message);
     } finally {
       deleting.current = false;

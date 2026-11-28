@@ -43,13 +43,13 @@ const useEventData = (id) => {
       const result = await apiRequest(`/api/events/${id}`);
 
       setData(result.event);
-      console.log("event data:", result.event);
+
     } catch (error) {
       console.log(
         "event data fetch error in useEventData.js page:",
         error.message,
       );
-      toast.error("Error : Attempt to Open Unknown Event");
+      toast.error(error.message);
       navigate("/admin/events");
     } finally {
       setDataLoading(false);
@@ -62,7 +62,7 @@ const useEventData = (id) => {
 
       const result = await apiRequest(`/api/events/${id}/cancel`);
 
-      console.log("cancel data:", result.data);
+
       setCancelData(result.data);
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) {

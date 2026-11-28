@@ -1,3 +1,4 @@
+import { apiRequest } from "../utils/api";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -13,17 +14,15 @@ const useJobs = () => {
   });
   const [updateChild, setUpdateChild] = useState(null);
   const [buttonState, setButtonState] = useState("idle");
-  const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
+
   useEffect(() => {
     const fetchJobs = async () => {
       try {
-        const response = await fetch(`${BACKEND_URL}/api/jobs`, {
+        const data = await apiRequest(`/api/jobs`, {
           method: "GET",
           credentials: "include",
         });
-        const data = await response.json();
-        if (!response.ok)
-          throw new Error(data.message || "failed to fetch jobs");
+      
         setJobs(data.jobs);
       } catch (error) {
         console.log(error);
@@ -65,12 +64,11 @@ const useJobs = () => {
   // delete job
   const deleteJob = async (id) => {
     try {
-      const response = await fetch(`${BACKEND_URL}/api/jobs/${id}`, {
+      const data = await apiRequest(`/api/jobs/${id}`, {
         method: "DELETE",
         credentials: "include",
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message);
+      
       setJobs(data.jobs);
       toast.success("job deleted");
     } catch (error) {
@@ -114,9 +112,9 @@ const useJobs = () => {
 
     try {
       setButtonState("loading");
-      let response;
+      let data;
       if (updateChild) {
-        response = await fetch(`${BACKEND_URL}/api/jobs/${updateChild}`, {
+        data = await apiRequest(`/api/jobs/${updateChild}`, {
           method: "PUT",
           credentials: "include",
           headers: {
@@ -125,7 +123,7 @@ const useJobs = () => {
           body: JSON.stringify(newJob),
         });
       } else {
-        response = await fetch(`${BACKEND_URL}/api/jobs`, {
+        data = await apiRequest(`/api/jobs`, {
           method: "POST",
           credentials: "include",
           headers: {
@@ -134,9 +132,7 @@ const useJobs = () => {
           body: JSON.stringify(newJob),
         });
       }
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message);
-      else {
+      {
         setJobs(data.jobs);
         setUpdateChild(null);
         setNewJob({ title: "", description: "", job_type: "" });
@@ -147,7 +143,7 @@ const useJobs = () => {
         }, 2000);
       }
     } catch (error) {
-      console.log("error:", error.message);
+      toast.error(error.message);
       setButtonState("error");
       setTimeout(() => {
         setButtonState("idle");

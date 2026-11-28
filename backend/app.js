@@ -17,7 +17,12 @@ import AppError from "./utils/AppError.js";
 import errorHandler from "./middlewares/errorHandler.js";
 import notFound from "./middlewares/notFound.js";
 
+import { apiLimit } from "./middlewares/rateLimit.js";
+
+dotenv.config();
 const app = express();
+// Enable only after confirming the ingress has exactly one trusted proxy hop.
+if (process.env.TRUST_PROXY_ONE_HOP === "true") app.set("trust proxy", 1);
 const allowedOrigins = [
   "http://localhost:5173",
   "https://www.gardeniaconventioncenter.in",
@@ -37,9 +42,9 @@ app.use(
   }),
 );
 
-app.use(express.json());
+app.use("/api", apiLimit);
+app.use(express.json({ limit: "100kb" }));
 app.use(cookieParser());
-dotenv.config();
 
 app.use("/api", clientRouter);
 app.use("/api", userRouter);

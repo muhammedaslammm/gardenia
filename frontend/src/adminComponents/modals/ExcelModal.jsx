@@ -1,3 +1,4 @@
+import { apiRequest } from "../../utils/api";
 import { Spinner, X } from "phosphor-react";
 import ModalLabel from "./ModalLabel";
 import { useForm } from "react-hook-form";
@@ -14,29 +15,20 @@ const ExcelModal = ({ open }) => {
   } = useForm();
 
   let [loading, setLoading] = useState(false);
-  let BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
   let start_date = watch("start_date");
 
   const submitForm = async ({ start_date, end_date, data_type }) => {
     try {
       setLoading(true);
-      let response = await fetch(
-        `${BACKEND_URL}/api/events/report/excel-${data_type}?start_date=${start_date}&end_date=${end_date}`,
+      const blob = await apiRequest(
+        `/api/events/report/excel-${data_type}?start_date=${start_date}&end_date=${end_date}`,
         {
           method: "POST",
+          responseType: "blob",
           credentials: "include",
         },
       );
-      setLoading(false);
-      if (response.status === 404) {
-        let result = await response.json();
-        toast.warning(result.message);
-        return;
-      }
-      if (!response.ok) throw new Error("Failed to download Excel");
-
       const timestamp = getReportTimestamp();
-      const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -49,7 +41,10 @@ const ExcelModal = ({ open }) => {
       a.remove();
       window.URL.revokeObjectURL(url);
     } catch (error) {
-      console.log(error.message);
+      if (error.status === 404) toast.warning(error.message);
+      else toast.error(error.message);
+    } finally {
+      setLoading(false);
     }
   };
 

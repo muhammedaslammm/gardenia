@@ -1,3 +1,4 @@
+import { apiRequest } from "../utils/api";
 import dayjs from "dayjs";
 import { DotsThree, Spinner } from "phosphor-react";
 import { useEffect, useRef, useState } from "react";
@@ -8,7 +9,7 @@ const StaffCard = ({ user, refetch }) => {
   let optionRef = useRef(null);
   let [blockLoading, setBlockLoading] = useState(false);
   let [deleteLoading, setDeleteLoading] = useState(false);
-  const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
+
 
   useEffect(() => {
     const handleClickEvent = (e) => {
@@ -24,7 +25,7 @@ const StaffCard = ({ user, refetch }) => {
     try {
       if (deleteLoading || blockLoading) return;
       setBlockLoading(true);
-      let response = await fetch(`${BACKEND_URL}/api/users/${user._id}`, {
+      const result = await apiRequest(`/api/users/${user._id}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -33,14 +34,15 @@ const StaffCard = ({ user, refetch }) => {
         credentials: "include",
       });
       setBlockLoading(false);
-      let result = await response.json();
-      if (!response.ok) throw new Error(result.message);
+      
       toast.success(result.message);
       setOption(false);
       refetch();
     } catch (error) {
       console.log("failed to handle user block:", error.message);
-      toast.error("Failed : User block failed to handle");
+      toast.error(error.message);
+    } finally {
+      setBlockLoading(false);
     }
   };
 
@@ -48,19 +50,20 @@ const StaffCard = ({ user, refetch }) => {
     try {
       if (deleteLoading || blockLoading) return;
       setDeleteLoading(true);
-      let response = await fetch(`${BACKEND_URL}/api/users/${user._id}`, {
+      const result = await apiRequest(`/api/users/${user._id}`, {
         method: "DELETE",
         credentials: "include",
       });
       setDeleteLoading(false);
-      let result = await response.json();
-      if (!response.ok) throw new Error(result.message);
+      
       toast.success(result.message);
       setOption(false);
       refetch();
     } catch (error) {
       console.log(error.message);
-      toast.error("Failed : User deletion failed");
+      toast.error(error.message);
+    } finally {
+      setDeleteLoading(false);
     }
   };
 

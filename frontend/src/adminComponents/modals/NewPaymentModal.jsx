@@ -1,3 +1,4 @@
+import { apiRequest } from "../../utils/api";
 import { useRef } from "react";
 import { toast } from "sonner";
 import { X } from "phosphor-react";
@@ -7,7 +8,7 @@ import ModalLabel from "./ModalLabel";
 import ButtonLoading from "./ButtonLoading";
 
 const NewPaymentModal = ({ handleMode, remainingAmount, eventId, refetch }) => {
-  let BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
+
   let [preview, setPreview] = useState(remainingAmount);
   let [loading, setLoading] = useState(false);
   const busy = useRef(false);
@@ -30,8 +31,8 @@ const NewPaymentModal = ({ handleMode, remainingAmount, eventId, refetch }) => {
     busy.current = true;
     try {
       setLoading(true);
-      let response = await fetch(
-        `${BACKEND_URL}/api/events/${eventId}/payments`,
+      const result = await apiRequest(
+        `/api/events/${eventId}/payments`,
         {
           method: "POST",
           headers: {
@@ -41,9 +42,7 @@ const NewPaymentModal = ({ handleMode, remainingAmount, eventId, refetch }) => {
           credentials: "include",
         },
       );
-
-      let result = await response.json();
-      if (!response.ok) throw new Error(result.message);
+      
       reset();
       handleMode(null);
       refetch();

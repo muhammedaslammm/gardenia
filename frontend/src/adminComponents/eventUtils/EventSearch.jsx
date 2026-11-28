@@ -1,14 +1,13 @@
 import { Spinner } from "phosphor-react";
 import { useEffect, useRef, useState } from "react";
+import { apiRequest } from "../../utils/api";
 import { Link } from "react-router-dom";
 
 const EventSearch = () => {
   let [results, setResults] = useState(null);
   let [query, setQuery] = useState("");
   let [loading, setLoading] = useState(false);
-  let BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
-  let mounted = useRef(false);
-  let debounce = useRef(null);
+  const [errorMessage, setErrorMessage] = useState("");
   let containerRef = useRef(null);
 
   useEffect(() => {
@@ -21,31 +20,23 @@ const EventSearch = () => {
   }, []);
 
   useEffect(() => {
-    if (!mounted.current) {
-      mounted.current = true;
-      return;
-    }
-    if (debounce.current) clearTimeout(debounce.current);
-    if (!query.trim()) return setResults(null);
-    debounce.current = setTimeout(async () => {
+    setErrorMessage("");
+    setResults(null);
+    if (!query.trim()) { setLoading(false); return; }
+    const controller = new AbortController();
+    let active = true;
+    setLoading(true);
+    const timer = setTimeout(async () => {
       try {
-        setLoading(true);
-        let response = await fetch(
-          `${BACKEND_URL}/api/events/search?query=${query}`,
-          {
-            method: "GET",
-            credentials: "include",
-          }
-        );
-        setLoading(false);
-        let result = await response.json();
-        if (!response.ok) throw new Error(result.message);
-        console.log("search result:", result.events);
-        setResults(result.events);
+        const result = await apiRequest(`/api/events/search?query=${encodeURIComponent(query.trim())}`, { signal: controller.signal });
+        if (active) setResults(Array.isArray(result.events) ? result.events : []);
       } catch (error) {
-        console.log(error.message);
+        if (active && error.name !== "AbortError") setErrorMessage(error.message);
+      } finally {
+        if (active) setLoading(false);
       }
-    }, 100);
+    }, 250);
+    return () => { active = false; clearTimeout(timer); controller.abort(); };
   }, [query]);
   return (
     <div className="w-[25rem] relative" ref={containerRef}>
@@ -56,13 +47,16 @@ const EventSearch = () => {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
-      {results && (
+      {(results || loading || errorMessage) && (
         <div className="absolute left-0 right-0 max-h-[20rem] overflow-y-scroll bg-white p-4 shadow-xl z-300">
           {loading ? (
             <Spinner className="animate-spin" />
-          ) : results.length ? (
+          ) : errorMessage ? (
+            <div>{errorMessage}</div>
+          ) : results?.length ? (
             results.map((event) => (
               <Link
+                key={event._id}
                 className="flex justify-between text-[.9rem] py-2 border-b border-neutral-300 last:border-0 cursor-pointer hover:bg-neutral-100 transition-colors"
                 to={`/admin/events/${event._id}`}
               >

@@ -1,3 +1,4 @@
+import { apiRequest } from "../../utils/api";
 import { useRef } from "react";
 import { toast } from "sonner";
 import { X } from "phosphor-react";
@@ -17,7 +18,6 @@ const DiscountModal = ({ handleMode, eventId, remainingAmount, refetch }) => {
   let [loading, setLoading] = useState(false);
   const busy = useRef(false);
 
-  let BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
   const submitDiscount = async (values) => {
     if (busy.current) return;
@@ -25,8 +25,8 @@ const DiscountModal = ({ handleMode, eventId, remainingAmount, refetch }) => {
     busy.current = true;
     try {
       setLoading(true);
-      let response = await fetch(
-        `${BACKEND_URL}/api/events/${eventId}/payments`,
+      const result = await apiRequest(
+        `/api/events/${eventId}/payments`,
         {
           method: "POST",
           headers: {
@@ -36,9 +36,7 @@ const DiscountModal = ({ handleMode, eventId, remainingAmount, refetch }) => {
           credentials: "include",
         }
       );
-
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.message);
+      
       reset();
       handleMode(null);
       refetch();

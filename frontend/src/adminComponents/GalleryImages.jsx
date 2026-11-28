@@ -1,3 +1,4 @@
+import { apiRequest } from "../utils/api";
 import dayjs from "dayjs";
 import { CaretRight, Plus, X } from "phosphor-react";
 import { useEffect, useState } from "react";
@@ -9,7 +10,7 @@ import GalleryIMG from "./GalleryIMG";
 
 const GalleryImages = () => {
   const { id } = useParams();
-  const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
+
 
   const [data, setData] = useState(null);
   const [modal, setModal] = useState(false);
@@ -20,12 +21,11 @@ const GalleryImages = () => {
 
   const fetchFolder = async () => {
     try {
-      let response = await fetch(`${BACKEND_URL}/api/gallery-folders/${id}`, {
+      const data = await apiRequest(`/api/gallery-folders/${id}`, {
         method: "GET",
         credentials: "include",
       });
-      let data = await response.json();
-      if (!response.ok) throw new Error(data.message);
+      
       setData(data);
     } catch (error) {
       toast.error("Failed to fetch folder data");

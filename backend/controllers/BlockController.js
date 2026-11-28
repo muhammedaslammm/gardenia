@@ -1,7 +1,5 @@
-import {
-  bookingTransaction,
-  lockBookingDate,
-} from "../utils/bookingTransaction.js";
+import { dateOnly, timestamp, hall, phone, text, sameBookingDay, pick } from "../utils/requestValidation.js";
+import { bookingTransaction, lockBookingDate } from "../utils/bookingTransaction.js";
 import Block from "../models/BlockModal.js";
 import EventDate from "../models/DateModel.js";
 import User from "../models/UserModel.js";
@@ -12,9 +10,13 @@ import {
 } from "../services/availabilityService.js";
 
 export const createBlock = async (req, res) => {
+  const b = req.body;
+  dateOnly(b.date); hall(b.stage); timestamp(b.start_time, "start time"); timestamp(b.end_time, "end time");
+  sameBookingDay(b.date, b.start_time, b.end_time);
+  text(b.requester_name, "requester name"); phone(b.phone_number_1, "phone number"); phone(b.phone_number_2, "secondary phone", true);
   return await bookingTransaction(res, async (res, afterCommit) => {
     const { date, stage } = req.body;
-    const { start_time, end_time, ...rest } = getBlockData(req.body);
+    const { start_time, end_time, ...rest } = getBlockData(pick(req.body, ["requester_name", "phone_number_1", "phone_number_2", "start_time", "end_time"]));
     await lockBookingDate(date);
     const availability = await checkBlockAvailability({
       date,

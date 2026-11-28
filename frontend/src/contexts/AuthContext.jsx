@@ -56,6 +56,17 @@ const AuthProvider = ({ children }) => {
     };
   }, [BACKEND_URL, authCheckKey]);
 
+  useEffect(() => {
+    const invalidate = () => {
+      ++requestIdRef.current;
+      setUser(false);
+      setAuthStatus("unauthenticated");
+      setAuthError("");
+    };
+    window.addEventListener("gardenia:session-invalid", invalidate);
+    return () => window.removeEventListener("gardenia:session-invalid", invalidate);
+  }, []);
+
   const retryAuthCheck = () => {
     setAuthCheckKey((prev) => prev + 1);
   };

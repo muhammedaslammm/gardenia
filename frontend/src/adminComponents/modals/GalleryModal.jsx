@@ -1,3 +1,4 @@
+import { apiRequest } from "../../utils/api";
 import { X } from "phosphor-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -7,12 +8,24 @@ const GalleryModal = ({ close, folderId, refetch }) => {
   const [loading, setLoading] = useState(false);
   const inputRef = useRef(null);
 
-  const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
   const handleInputs = (event) => {
     const files = Array.from(event.target.files || []);
     if (files.length === 0) return;
 
+    event.target.value = "";
+    if (images.length + files.length > 5) {
+      toast.error("Select at most 5 images per upload.");
+      return;
+    }
+    if (files.some(file => file.size > 10 * 1024 * 1024)) {
+      toast.error("Each image must be 10 MB or smaller.");
+      return;
+    }
+    if (files.some(file => !["image/jpeg", "image/jpg", "image/png", "image/webp"].includes(file.type))) {
+      toast.error("Only JPEG, PNG and WebP images are allowed.");
+      return;
+    }
     const selected = files.map((file) => ({
       file,
       preview: URL.createObjectURL(file),
@@ -44,20 +57,15 @@ const GalleryModal = ({ close, folderId, refetch }) => {
       const formData = new FormData();
       images.forEach((image) => formData.append("file", image.file));
 
-      const response = await fetch(
-        `${BACKEND_URL}/api/gallery-folders/${folderId}/images`,
+      const data = await apiRequest(
+        `/api/gallery-folders/${folderId}/images`,
         {
           method: "PATCH",
           body: formData,
           credentials: "include",
         },
       );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Failed to upload images");
-      }
+      
 
       toast.success(data.message || "Images uploaded successfully");
       refetch?.();
@@ -88,7 +96,7 @@ const GalleryModal = ({ close, folderId, refetch }) => {
       </div>
       <div className="flex flex-col gap-8 font--inter-tight h-full overflow-y-scroll p-4">
         <div className="flex flex-col gap-2">
-          <div>Select Images</div>
+          <div>Select Images (max 5, 10 MB each)</div>
           <div className="w-[20rem] border border-neutral-400 rounded-[.5rem] p-1">
             <button
               className="bg-green-800 hover:bg-green-900 active:bg-green-800 transition-colors text-white py-1.5 px-3 rounded-[.5rem] cursor-pointer"
@@ -98,6 +106,7 @@ const GalleryModal = ({ close, folderId, refetch }) => {
             </button>
             <input
               type="file"
+              accept="image/jpeg,image/png,image/webp"
               multiple
               className="hidden"
               ref={inputRef}

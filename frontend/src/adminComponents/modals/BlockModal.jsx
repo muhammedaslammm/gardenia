@@ -1,3 +1,4 @@
+import { apiRequest } from "../../utils/api";
 import { Spinner, X } from "phosphor-react";
 import { useForm } from "react-hook-form";
 import dayjs from "dayjs";
@@ -17,7 +18,6 @@ const BlockModal = ({ setModal, dateDetails, fetchEvents, refetch }) => {
     formState: { errors },
   } = useForm();
 
-  let BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
   date = dayjs(date).format("YYYY-MM-DD");
   let start_time = watch("start_time");
 
@@ -31,7 +31,7 @@ const BlockModal = ({ setModal, dateDetails, fetchEvents, refetch }) => {
         "YYYY-MM-DD HH:mm",
       ).format();
       values.end_time = dayjs(`${date} ${values.end_time}`, "YYYY-MM-DD HH:mm");
-      let response = await fetch(`${BACKEND_URL}/api/admin/block`, {
+      const result = await apiRequest(`/api/admin/block`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -39,10 +39,7 @@ const BlockModal = ({ setModal, dateDetails, fetchEvents, refetch }) => {
         credentials: "include",
         body: JSON.stringify({ ...values, date }),
       });
-      let result = await response.json();
-      if (!response.ok) {
-        return toast.error(result.message || "Event Blocking Failed");
-      }
+      
       setModal(false);
       toast.success(result.message);
       fetchEvents(); //get data of whole month

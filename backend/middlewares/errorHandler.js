@@ -1,3 +1,4 @@
+import multer from "multer";
 import AppError from "../utils/AppError.js";
 
 const errorHandler = (error, req, res, next) => {
@@ -27,6 +28,19 @@ const errorHandler = (error, req, res, next) => {
   if (error.type === "entity.too.large") {
     return res.status(413).json({
       message: "Request body is too large.",
+    });
+  }
+
+  if (error instanceof multer.MulterError) {
+    const messages = {
+      LIMIT_FILE_SIZE: "Each image must be 10 MB or smaller.",
+      LIMIT_FILE_COUNT: "Upload at most 5 images at a time.",
+      LIMIT_UNEXPECTED_FILE: "Unexpected upload field or too many images.",
+      LIMIT_PART_COUNT: "Too many upload parts.",
+      LIMIT_FIELD_COUNT: "Unexpected upload fields.",
+    };
+    return res.status(error.code === "LIMIT_FILE_SIZE" ? 413 : 400).json({
+      message: messages[error.code] || "Invalid image upload request.",
     });
   }
 

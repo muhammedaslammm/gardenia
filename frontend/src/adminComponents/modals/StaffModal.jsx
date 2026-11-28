@@ -1,3 +1,4 @@
+import { apiRequest } from "../../utils/api";
 import { useForm } from "react-hook-form";
 import InputLabel from "../InputLabel";
 import { useContext, useEffect, useState } from "react";
@@ -21,7 +22,6 @@ const StaffModal = ({ refetch, open }) => {
     },
   });
 
-  let BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
   const [loading, setLoading] = useState(false);
   const { user } = useContext(AuthContext);
 
@@ -29,7 +29,7 @@ const StaffModal = ({ refetch, open }) => {
     delete values.confirm_password;
     try {
       setLoading(true);
-      let response = await fetch(`${BACKEND_URL}/api/users/register`, {
+      const result = await apiRequest(`/api/users/register`, {
         method: "POST",
         credentials: "include",
         headers: {
@@ -38,14 +38,15 @@ const StaffModal = ({ refetch, open }) => {
         body: JSON.stringify(values),
       });
       setLoading(false);
-      let result = await response.json();
-      if (!response.ok) throw new Error(result.message);
+      
       toast.success(result.message);
       reset();
       refetch();
       open(false);
     } catch (error) {
-      console.log(error.message);
+      toast.error(error.message);
+    } finally {
+      setLoading(false);
     }
   };
 

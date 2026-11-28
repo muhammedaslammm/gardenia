@@ -33,12 +33,21 @@ export const apiRequest = async (path, options = {}) => {
     requestBody = JSON.stringify(body);
   }
 
-  const response = await fetch(`${BACKEND_URL}${path}`, {
+  let response;
+  try {
+    response = await fetch(`${BACKEND_URL}${path}`, {
     ...fetchOptions,
     headers: requestHeaders,
     body: requestBody,
     credentials: fetchOptions.credentials ?? "include",
-  });
+    });
+  } catch (error) {
+    if (error.name === "AbortError") throw error;
+    const mutation = !["GET", "HEAD"].includes((fetchOptions.method || "GET").toUpperCase());
+    throw new ApiError(mutation
+      ? "Connection lost. Check whether the operation was saved before trying again."
+      : "Unable to reach the server. Check your connection and try again.", { code: "NETWORK_ERROR" });
+  }
 
   let data;
 
@@ -55,12 +64,23 @@ export const apiRequest = async (path, options = {}) => {
   }
 
   if (!response.ok) {
-    throw new ApiError(data?.message || `Request failed (${response.status})`, {
+    if (path !== "/api/users/login" && path !== "/api/users/me" &&
+        (response.status === 401 || (response.status === 403 &&
+          ["Your account has been blocked.", "Your account is no longer available."].includes(data?.message)))) {
+      window.dispatchEvent(new Event("gardenia:session-invalid"));
+    }
+    throw new ApiError(response.status >= 500
+      ? "Server error. Please try again later. For a write operation, check whether it was saved first."
+      : data?.message || `Request failed (${response.status})`, {
       status: response.status,
       code: data?.code,
       data,
     });
   }
 
+  if (responseType === "json" && response.status !== 204 &&
+      (data === null || typeof data !== "object")) {
+    throw new ApiError("Unexpected server response. Check whether the operation completed before retrying.", { status: response.status, code: "INVALID_RESPONSE" });
+  }
   return data;
 };

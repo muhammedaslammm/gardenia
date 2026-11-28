@@ -1,3 +1,4 @@
+import { apiRequest } from "../../utils/api";
 import { Asterisk, Spinner, X } from "phosphor-react";
 import { useState, useRef } from "react";
 
@@ -25,7 +26,6 @@ const CancellationModal = ({
   const [loading, setLoading] = useState(false);
   const submitting = useRef(false);
 
-  const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
   const handleReschedule = () => {
     setRescheduled((prev) => !prev);
@@ -47,8 +47,8 @@ const CancellationModal = ({
     submitting.current = true;
     try {
       setLoading(true);
-      const response = await fetch(
-        `${BACKEND_URL}/api/events/${eventId}/cancel`,
+      const result = await apiRequest(
+        `/api/events/${eventId}/cancel`,
         {
           method: "PATCH",
           credentials: "include",
@@ -58,8 +58,7 @@ const CancellationModal = ({
           body: JSON.stringify({ reScheduled, refundAmount, reasonNote }),
         }
       );
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.message);
+      
       toast.success(result.message || "Event cancelled.");
       refetch();
       handleMode(null);

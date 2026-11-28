@@ -1,3 +1,4 @@
+import { dateOnly, monthYear } from "../utils/requestValidation.js";
 import { getDateStats } from "../services/availabilityService.js";
 import { createBlock } from "./BlockController.js";
 import EventDate from "../models/DateModel.js";
@@ -5,7 +6,8 @@ import EventDate from "../models/DateModel.js";
 export const getDates = async (req, res) => {
   let { month, year, date } = req.query;
 
-  if (date) {
+  if (date !== undefined) {
+    dateOnly(date);
     let date_result = await EventDate.aggregate([
       {
         $match: {
@@ -23,14 +25,7 @@ export const getDates = async (req, res) => {
           as: "events",
         },
       },
-      {
-        $lookup: {
-          from: "blocks",
-          localField: "blocks",
-          foreignField: "_id",
-          as: "blocks",
-        },
-      },
+      { $lookup: { from: "blocks", localField: "blocks", foreignField: "_id", as: "blocks" } },
       {
         $project: {
           date: 1,
@@ -56,21 +51,13 @@ export const getDates = async (req, res) => {
           block_stat: 1,
         };
     if (date_result.blocks) {
-      Object.assign(
-        date_result,
-        getDateStats(
-          date_result.events.filter((event) => !event.cancelled),
-          date_result.blocks,
-        ),
-      );
+      Object.assign(date_result, getDateStats(date_result.events.filter(event => !event.cancelled), date_result.blocks));
       delete date_result.blocks;
-      for (const event of date_result.events) {
-        delete event.date;
-        delete event.stage;
-      }
+      for (const event of date_result.events) { delete event.date; delete event.stage; }
     }
     res.json({ date_result });
   } else {
+    monthYear(req.query);
     month = parseInt(month);
     year = parseInt(year);
 
@@ -155,6 +142,7 @@ export const getDates = async (req, res) => {
 
 export const getDateBookings = async (req, res) => {
   let { date } = req.params;
+  dateOnly(date);
   let data = (
     await EventDate.aggregate([
       {
@@ -203,14 +191,7 @@ export const getDateBookings = async (req, res) => {
       },
     ])
   )[0];
-  if (data)
-    Object.assign(
-      data,
-      getDateStats(
-        data.events.filter((event) => !event.cancelled),
-        data.blocks,
-      ),
-    );
+  if (data) Object.assign(data, getDateStats(data.events.filter(event => !event.cancelled), data.blocks));
   return res.json({ data });
 };
 
