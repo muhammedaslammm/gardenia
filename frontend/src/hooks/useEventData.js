@@ -6,7 +6,6 @@ import { apiRequest, ApiError } from "../utils/api";
 const useEventData = (id) => {
   const [data, setData] = useState(null);
   const [cancelData, setCancelData] = useState(null);
-  const [sourceData, setSourceData] = useState(null);
   const [dataLoading, setDataLoading] = useState(true);
   const [cancelDataLoading, setCancelDataLoading] = useState(false);
 
@@ -21,20 +20,6 @@ const useEventData = (id) => {
       getEventCancelData();
     }
   }, [data, id]);
-
-  useEffect(() => {
-    const getSourceDetail = async () => {
-      try {
-        const result = await apiRequest(`/api/events/${id}/source-detail`);
-
-        setSourceData(result.source_data);
-      } catch (error) {
-        console.log(error.message);
-      }
-    };
-
-    getSourceDetail();
-  }, [id]);
 
   const getEventData = async () => {
     try {
@@ -83,7 +68,6 @@ const useEventData = (id) => {
     dataLoading,
     cancelDataLoading,
     getEventData,
-    sourceData,
   };
 };
 

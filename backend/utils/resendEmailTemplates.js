@@ -67,7 +67,6 @@ export const eventCreationEmail = (event) => {
 export const eventCancellationEmail = ({
   booking_number,
   event_date,
-  reScheduled,
   reason_note,
   author,
   total_event_amount,
@@ -76,14 +75,13 @@ export const eventCancellationEmail = ({
 }) => `
     <div style="background:#f5f5f5;padding:20px;font-family:Arial,sans-serif;color:#111827;">
       <div style="max-width:600px;margin:auto;background:#fff;border:1px solid #e5e7eb;border-radius:6px;overflow:hidden;">
-        <div style="padding:16px 20px;background:${reScheduled ? "#eab308" : "#991b1b"};color:#fff;">
-          <strong>Event Cancelled ${reScheduled && "for Reschedule"} - Booking #${escapeHtml(booking_number)}</strong>
+        <div style="padding:16px 20px;background:#991b1b;color:#fff;">
+          <strong>Event Cancelled - Booking #${escapeHtml(booking_number)}</strong>
           <div style="font-size:12px;color:#fecaca;margin-top:4px;">Cancellation Notification</div>
         </div>
         <div style="padding:20px;font-size:14px;line-height:1.6;">
           An event with booking number <strong>#${escapeHtml(booking_number)}</strong> has been cancelled by
           <strong>${escapeHtml(author)}</strong>.
-          <p>${reScheduled ? "The cancelled event is listed for reschedule." : "The cancelled event is not listed for any reschedule."}</p>
           <p>A total refund of <strong>₹ ${formatAmount(refunded_amount)}</strong> has been processed to the client.</p>
           <hr style="border:0;border-top:1px solid #e5e7eb;">
           <p><strong>Event Date:</strong> ${escapeHtml(formatDate(event_date))}</p>

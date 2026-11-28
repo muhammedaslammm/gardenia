@@ -48,7 +48,7 @@ export const sendEventCancellationNotification = async (cancellation) => {
         process.env.RESEND_SENDER_EMAIL ||
         "Gardenia Convention Center <onboarding@resend.dev>",
       to: process.env.RESEND_RECEIVER_EMAIL,
-      subject: `Event Cancelled ${cancellation?.reScheduled && "for Reschedule"} #${cancellation.booking_number}`,
+      subject: `Event Cancelled #${cancellation.booking_number}`,
       html: eventCancellationEmail(cancellation),
     });
 

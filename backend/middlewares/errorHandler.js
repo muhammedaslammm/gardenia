@@ -34,7 +34,7 @@ const errorHandler = (error, req, res, next) => {
   if (error instanceof multer.MulterError) {
     const messages = {
       LIMIT_FILE_SIZE: "Each image must be 10 MB or smaller.",
-      LIMIT_FILE_COUNT: "Upload at most 5 images at a time.",
+      LIMIT_FILE_COUNT: "Upload at most 10 images at a time.",
       LIMIT_UNEXPECTED_FILE: "Unexpected upload field or too many images.",
       LIMIT_PART_COUNT: "Too many upload parts.",
       LIMIT_FIELD_COUNT: "Unexpected upload fields.",

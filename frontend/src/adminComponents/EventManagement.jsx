@@ -7,21 +7,17 @@ import PaymentInfo from "./form/PaymentInfo";
 import useEvents2 from "../hooks/useEvents2";
 import dayjs from "dayjs";
 import getEventMessage from "../utils/getEventMessage.js";
-import { createPortal } from "react-dom";
-import AddCancelModal from "./modals/AddCancelModal.jsx";
-import { useContext, useState } from "react";
+import { useContext } from "react";
 import { AuthContext } from "../contexts/AuthContext.jsx";
 import { toast } from "sonner";
 
 const EventManagement = () => {
   const [searchParams] = useSearchParams();
   let eventId = searchParams.get("event");
-  let [modal, setModal] = useState(false);
   let { user } = useContext(AuthContext);
 
   let {
     dateInfo,
-    reSchedule,
     register,
     watch,
     handleSubmit,
@@ -85,61 +81,6 @@ const EventManagement = () => {
             </div>
           )}
 
-          {!reSchedule.cancelledEvents ? (
-            <div className="animation--container w-[35rem] h-[3rem] !rounded-[0rem]">
-              <div className="animation--mask animation--loading__effect"></div>
-            </div>
-          ) : reSchedule.cancelledEvents &&
-            reSchedule.cancelledEvents.length > 0 &&
-            !reSchedule.selected ? (
-            <div className="w-[40rem] border border-neutral-300 p-2 ">
-              Cancelled events with reschedule options are found. You may{" "}
-              <span className="font-medium">
-                link this event to one of the cancelled event if this event is a
-                rescheduled one.
-              </span>{" "}
-              <button
-                className="underline text-purple-700 cursor-pointer hover:text-purple-900 transition-colors"
-                onClick={() => setModal(true)}
-              >
-                Link now
-              </button>
-            </div>
-          ) : reSchedule.selected ? (
-            <div className="p-2 bg-green-100 border border-neutral-400 w-full">
-              <div className="font-medium mb-2">
-                Selected Cancelled Event for Re-Scheduling
-              </div>
-              <div>
-                Event's Booking Number :{" "}
-                <span className="font-medium">
-                  {reSchedule?.selected?.event.booking_number}
-                </span>
-              </div>
-              <div>
-                Event type :{" "}
-                <span className="font-medium">
-                  {reSchedule?.selected?.event.event}
-                </span>
-              </div>
-              <div className="flex justify-end">
-                <button
-                  className="py-1 px-2 text-[.9rem] font-medium text-red-700 hover:underline cursor-pointer"
-                  onClick={() => reSchedule.setSelected(null)}
-                >
-                  Cancel Selection
-                </button>
-                <button
-                  className="py-1 px-2 text-[.9rem] font-medium hover:underline cursor-pointer"
-                  onClick={() => setModal(true)}
-                >
-                  Change Selection
-                </button>
-              </div>
-            </div>
-          ) : (
-            <></>
-          )}
         </div>
       )}
 
@@ -179,15 +120,6 @@ const EventManagement = () => {
           )}
         </button>
       </form>
-      {modal &&
-        reSchedule.cancelledEvents &&
-        reSchedule.cancelledEvents.length &&
-        createPortal(
-          <div className="fixed inset-0 bg-black/30 flex justify-center items-center">
-            <AddCancelModal open={setModal} reSchedule={reSchedule} />
-          </div>,
-          document.getElementById("modal--event"),
-        )}
     </main>
   );
 };

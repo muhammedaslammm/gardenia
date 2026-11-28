@@ -36,8 +36,6 @@ const useEvents2 = (eventId = null) => {
   const date = dayjs(searchParams.get("date")).format("YYYY-MM-DD");
 
   const [dateInfo, setDateInfo] = useState(null);
-  const [cancelledEvents, setCancelledEvents] = useState(null);
-  const [selected, setSelected] = useState(null);
   const [crossedMidnight, setCrossedMidnight] = useState(null);
   const [stat, setStat] = useState("idle");
   const submitting = useRef(false);
@@ -56,21 +54,6 @@ const useEvents2 = (eventId = null) => {
     };
 
     getData();
-  }, []);
-
-  useEffect(() => {
-    if (!eventId) {
-      const getCancelledEvents = async () => {
-        try {
-          const result = await apiRequest("/api/events/cancel");
-          setCancelledEvents(result.events);
-        } catch (error) {
-          toast.error(error.message);
-        }
-      };
-
-      getCancelledEvents();
-    }
   }, []);
 
   useEffect(() => {
@@ -150,9 +133,6 @@ const useEvents2 = (eventId = null) => {
 
         values.date = date;
 
-        if (selected) {
-          values.selected = selected.event._id;
-        }
 
         setStat("loading");
 
@@ -297,11 +277,6 @@ const useEvents2 = (eventId = null) => {
 
   return {
     dateInfo,
-    reSchedule: {
-      cancelledEvents,
-      selected,
-      setSelected,
-    },
     register,
     watch,
     handleSubmit,

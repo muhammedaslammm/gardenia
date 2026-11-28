@@ -19,13 +19,7 @@ import CancellationModal from "./modals/CancellationModal";
 
 const EventData = () => {
   let { id } = useParams();
-  let {
-    data = {},
-    cancelData,
-    dataLoading,
-    getEventData,
-    sourceData,
-  } = useEventData(id);
+  let { data = {}, cancelData, dataLoading, getEventData } = useEventData(id);
   let { user } = useContext(AuthContext);
 
   const indiaDay = (value) =>
@@ -142,7 +136,7 @@ const EventData = () => {
                     <div className="flex items-center gap-2">
                       {!finalized && !data?.cancelled && (
                         <button
-                          className="border border-black text-black bg-white hover:bg-neutral-100 transition-colors font-medium  px-2 py-1 cursor-pointer"
+                          className="border border-red-800 text-red-800 bg-white hover:text-red-700 hover:border-red-700 transition-colors font-medium  px-2 py-1 cursor-pointer"
                           onClick={() => handleMode("finalize")}
                         >
                           Finalize amount
@@ -239,7 +233,7 @@ const EventData = () => {
                   <div className="">Add-ons / Supplemental Charges</div>
                   {!data?.cancelled && (
                     <button
-                      className="border border-black text-black bg-white hover:bg-neutral-100 transition-colors font-medium  px-2 py-1 cursor-pointer"
+                      className="border border-black text-black bg-white  transition-colors font-medium  px-2 py-1 cursor-pointer"
                       onClick={() => handleMode("expence")}
                     >
                       Add charges
@@ -282,30 +276,30 @@ const EventData = () => {
             <div className="self-end flex items-center gap-2 mt-8">
               {!isPast && !data?.cancelled && (
                 <button
-                  className="text-red-800 border border-red-800 bg-white hover:bg-red-50/50 transition-colors font-medium  px-2 py-1 cursor-pointer "
+                  className="text-red-800 border border-red-800 bg-white hover:text-red-700 hover:border-text-700 transition-colors font-medium  px-2 py-1 cursor-pointer "
                   onClick={() => handleMode("cancellation")}
                 >
                   Cancel this event
                 </button>
               )}
-              {["owner", "supervisor", "staff"].includes(user?.role) &&
-                !data?.cancelled && (
-                  <div className="border border-black text-black bg-white hover:bg-neutral-100 transition-colors font-medium  px-2 py-1 cursor-pointer ">
-                    <Link
-                      to={`/admin/events/event-management?date=${data?.date}&event=${id}`}
-                    >
-                      Update event
-                    </Link>
-                  </div>
-                )}
               {canReschedule && (
                 <button
-                  className="bg-black border border-black text-white font-medium  px-2 py-1 cursor-pointer "
+                  className="bg-white text-black border border-black font-medium px-2 py-1 cursor-pointer "
                   onClick={() => handleMode("reschedule")}
                 >
                   Reschedule event
                 </button>
               )}
+              {["owner", "supervisor", "staff"].includes(user?.role) &&
+                !data?.cancelled && (
+                  <div className="border border-black bg-black text-white  transition-colors font-medium  px-2 py-1 cursor-pointer ">
+                    <Link
+                      to={`/admin/events/event-management?date=${data?.date}&event=${id}`}
+                    >
+                      Update this event
+                    </Link>
+                  </div>
+                )}
             </div>
           </>
         )}

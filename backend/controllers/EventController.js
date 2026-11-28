@@ -2,8 +2,6 @@ import {
   validateBooking,
   bookingFields,
   sameBookingDay,
-  objectId,
-  pick,
   invalid,
   text,
   literalRegex,
@@ -44,7 +42,6 @@ import {
 export const createEvent = async (req, res) => {
   validateBooking(req.body);
   sameBookingDay(req.body.date, req.body.start_time, req.body.end_time);
-  if (req.body.selected) objectId(req.body.selected, "selected event");
   return await bookingTransaction(res, async (res, afterCommit) => {
     const client_data = { ...req.body, ...validateInitialPayment(req.body) };
     let staff = await User.findOne({ _id: req.userId });
@@ -87,15 +84,6 @@ export const createEvent = async (req, res) => {
     let event = await Event.create(new_event);
     // A confirmed booking overrides only blocks that are incompatible with the booking rules.
     await removeBlocksOverlappingEvent(event);
-
-    if (client_data.selected) {
-      await CancelEventModel.updateOne(
-        {
-          eventId: client_data.selected,
-        },
-        { $set: { reScheduledEventId: event._id } },
-      );
-    }
 
     let event_date = await EventDate.findOne({
       date: {
@@ -591,14 +579,13 @@ export const cancelEvent = async (req, res) => {
     let { username } = await User.findOne({ _id: req.userId }).select(
       "username",
     );
-    const { refundAmount, reScheduled, reasonNote } = req.body;
+    const { refundAmount, reasonNote } = req.body;
     if (
       !["string", "number"].includes(typeof refundAmount) ||
       !/^\d+(?:\.\d{0,2})?$/.test(String(refundAmount)) ||
       !Number.isFinite(Number(refundAmount))
     )
       invalid("Invalid refund amount.");
-    if (typeof reScheduled !== "boolean") invalid("Invalid reschedule flag.");
     text(reasonNote, "reason note", true, 2000);
     const paid = event.payment.payment_timeline.reduce(
       (sum, p) =>
@@ -610,14 +597,14 @@ export const cancelEvent = async (req, res) => {
       invalid("Refund exceeds amount paid.");
     await Event.findByIdAndUpdate(id, { $set: { cancelled: true } });
     let cancelled_data = await CancelEventModel.create({
-      ...pick(req.body, ["refundAmount", "reScheduled", "reasonNote"]),
+      refundAmount: Number(refundAmount),
+      reasonNote,
       eventId: id,
       cancelledBy: username,
     });
     let message_utils = {
       booking_number: event.booking_number,
       event_date: event.date,
-      reScheduled: cancelled_data.reScheduled,
       reason_note: cancelled_data.reasonNote || "Not Provided",
       author: cancelled_data.cancelledBy,
       total_event_amount: event.payment.total_amount ?? null,
@@ -637,115 +624,11 @@ export const cancelEvent = async (req, res) => {
   });
 };
 
-export const getCancelledEvents = async (req, res) => {
-  let cancelled_events = await CancelEventModel.aggregate([
-    {
-      $match: {
-        reScheduled: true,
-        $or: [
-          { reScheduledEventId: { $exists: false } },
-          { reScheduledEventId: null },
-        ],
-      },
-    },
-    {
-      $lookup: {
-        from: "events",
-        localField: "eventId",
-        foreignField: "_id",
-        as: "event",
-      },
-    },
-    { $unwind: "$event" },
-    {
-      $project: {
-        "event._id": 1,
-        "event.booking_number": 1,
-        "event.date": 1,
-        "event.event": 1,
-        "event.event_name": 1,
-        booker_name: "$event.contact_details.booker_name",
-        number_1: "$event.contact_details.phone_number_1",
-        number_2: "$event.contact_details.phone_number_2",
-      },
-    },
-  ]);
-  return res.json({ events: cancelled_events });
-};
-
 export const getEventCancelData = async (req, res) => {
-  let { id: eventId } = req.params;
-  let cancel_data = (
-    await CancelEventModel.aggregate([
-      { $match: { eventId: new mongoose.Types.ObjectId(eventId) } },
-      {
-        $lookup: {
-          from: "events",
-          localField: "reScheduledEventId",
-          foreignField: "_id",
-          as: "reScheduledEvent",
-        },
-      },
-      {
-        $unwind: {
-          path: "$reScheduledEvent",
-          preserveNullAndEmptyArrays: true,
-        },
-      },
-      {
-        $project: {
-          refundAmount: 1,
-          reScheduled: 1,
-          reasonNote: 1,
-          createdAt: 1,
-          cancelledBy: 1,
-          "reScheduledEvent._id": 1,
-          "reScheduledEvent.date": 1,
-          "reScheduledEvent.booking_number": 1,
-        },
-      },
-    ])
-  )[0];
-  if (!cancel_data)
-    return res
-      .status(404)
-      .json({ message: "Requested cancelled event data not found" });
-
+  const cancel_data = await CancelEventModel.findOne({ eventId: req.params.id })
+    .select("refundAmount reasonNote createdAt cancelledBy");
+  if (!cancel_data) return res.status(404).json({ message: "Requested cancelled event data not found" });
   return res.json({ data: cancel_data });
-};
-
-export const getSourceDetail = async (req, res) => {
-  let source_data = (
-    await CancelEventModel.aggregate([
-      {
-        $match: {
-          reScheduledEventId: new mongoose.Types.ObjectId(
-            req.params.reScheduledEventId,
-          ),
-        },
-      },
-      {
-        $lookup: {
-          from: "events",
-          localField: "eventId",
-          foreignField: "_id",
-          as: "data",
-        },
-      },
-      { $unwind: "$data" },
-      {
-        $addFields: {
-          booking_number: "$data.booking_number",
-        },
-      },
-      {
-        $project: {
-          booking_number: 1,
-        },
-      },
-    ])
-  )[0];
-  return res.json({ source_data: source_data?.booking_number || null });
 };
 
 export const getEventsExcel = async (req, res) => {

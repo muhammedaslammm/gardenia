@@ -19,7 +19,7 @@ router.param("id", (_req, _res, next, value) => { objectId(value, "id"); next();
 router.param("imageId", (_req, _res, next, value) => { objectId(value, "imageId"); next(); });
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024, files: 5, fields: 0, parts: 6 },
+  limits: { fileSize: 10 * 1024 * 1024, files: 10, fields: 0, parts: 11 },
   fileFilter: (_req, file, cb) => {
     const allowedMimeTypes = [
       "image/jpeg",
@@ -36,7 +36,7 @@ const upload = multer({
 });
 
 router.post("/gallery-folders", authenticate, bodyObject, createFolder);
-router.patch("/gallery-folders/:id/images", authenticate, uploadLimit, upload.array("file", 5), addImages);
+router.patch("/gallery-folders/:id/images", authenticate, uploadLimit, upload.array("file", 10), addImages);
 router.get("/gallery-folders", getFolders);
 router.get("/gallery-folders/:id", getFolderDetails);
 router.delete("/gallery-folders/:id", authenticate, deleteFolder);

@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 const Schema = new mongoose.Schema({
   eventId: { type: mongoose.Schema.Types.ObjectId },
   refundAmount: { type: Number },
-  reScheduled: { type: Boolean, default: false },
+  reScheduled: { type: Boolean },
   reScheduledEventId: { type: mongoose.Schema.Types.ObjectId },
   reasonNote: { type: String },
   createdAt: { type: Date, default: Date.now },
