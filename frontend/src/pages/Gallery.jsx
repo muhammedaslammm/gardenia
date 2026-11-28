@@ -91,11 +91,11 @@ const Gallery = () => {
   };
 
   return (
-    <main className="bg-[#fefefe] px-4 pt-18 lg:pt-20 pb-10 font--inter-tight min-h-dvh">
+    <main className="bg-[#fefefe] px-4 pt-18 lg:pt-20 pb-10 md:pb-14 font--inter-tight min-h-dvh">
       <div className="max-w-7xl mx-auto flex flex-col gap-6 md:gap-8">
-        <header className="text-center flex flex-col md:gap-1">
+        <header className="space-y-3 text-center">
           <h1 className="font--dm-serif-display text-2xl md:text-3xl text-green-950">Our Gallery</h1>
-          <p className="text-neutral-600">Explore our venues and discover the spaces behind memorable occasions.</p>
+          <p className="font--marriweather text-base md:text-[1.1rem] text-neutral-700 leading-relaxed">Explore our venues and discover the spaces behind memorable occasions.</p>
         </header>
       {error && (
         <div role="alert" className="border border-neutral-200 rounded-xl p-5 md:p-8 text-center text-neutral-600">
@@ -115,7 +115,7 @@ const Gallery = () => {
       {gallery && gallery.length === 0 && (
         <div className="bg-white border border-neutral-200 rounded-xl p-5 md:p-8 shadow-sm text-center space-y-2">
           <h2 className="font--dm-serif-display text-xl md:text-2xl text-green-950">No Photos Yet</h2>
-          <p className="text-neutral-600">Please check back soon to explore our gallery.</p>
+          <p className="font--marriweather text-base md:text-[1.1rem] text-neutral-700 leading-relaxed">Please check back soon to explore our gallery.</p>
         </div>
       )}
 

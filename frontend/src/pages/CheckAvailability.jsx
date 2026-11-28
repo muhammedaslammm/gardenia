@@ -146,13 +146,13 @@ export default function CheckAvailability() {
           ? `Available before ${formatTime(result.availableUntil)}`
           : "Available";
   return (
-    <section className="bg-[#fefefe] px-4 pt-18 lg:pt-20 pb-10 font--inter-tight min-h-dvh">
-      <div className="max-w-5xl mx-auto flex flex-col gap-4">
-        <header className="text-center flex flex-col md:gap-1">
+    <section className="bg-[#fefefe] px-4 pt-18 lg:pt-20 pb-10 md:pb-14 font--inter-tight min-h-dvh">
+      <div className="max-w-5xl mx-auto flex flex-col gap-6 md:gap-8">
+        <header className="space-y-3 text-center">
           <h1 className="font--dm-serif-display text-2xl md:text-3xl text-green-950">
             Plan Your Special Occasion
           </h1>
-          <p className="text-neutral-600">
+          <p className="font--marriweather text-base md:text-[1.1rem] text-neutral-700 leading-relaxed">
             Check venue availability for your preferred event date.
           </p>
         </header>
@@ -165,13 +165,13 @@ export default function CheckAvailability() {
               <h2 className="font--dm-serif-display text-xl md:text-2xl text-green-950">
                 Check Availability
               </h2>
-              <p className="text-neutral-600">
+              <p className="font--marriweather text-sm md:text-base text-neutral-700 leading-relaxed">
                 Find availability for your preferred date.
               </p>
             </div>
             <fieldset
               disabled={!!busy}
-              className="min-w-0 space-y-4 disabled:opacity-70"
+              className="min-w-0 space-y-4 text-sm md:text-base disabled:opacity-70"
             >
               <legend className="font-medium mb-2">Preferred Venue</legend>
               <div className="grid grid-cols-2 gap-3">
@@ -218,17 +218,17 @@ export default function CheckAvailability() {
                 <Icon size={20} className="shrink-0 mt-0.5" />
                 <div className="min-w-0 space-y-1 break-words">
                   {error ? (
-                    <p role="alert">{error}</p>
+                    <p className="font--marriweather text-sm md:text-base leading-relaxed" role="alert">{error}</p>
                   ) : result ? (
                     <>
-                      <h3 className="font-semibold text-lg">{heading}</h3>
-                      <p>
+                      <h3 className="font-semibold text-base md:text-lg">{heading}</h3>
+                      <p className="font--marriweather text-sm md:text-base leading-relaxed">
                         Submit an enquiry and our team will contact you to
                         discuss your event requirements.
                       </p>
                     </>
                   ) : (
-                    <p>
+                    <p className="font--marriweather text-sm md:text-base leading-relaxed">
                       Select your preferred venue and date to check its
                       availability before submitting an enquiry.
                     </p>
@@ -261,11 +261,11 @@ export default function CheckAvailability() {
               <h2 className="font--dm-serif-display text-xl md:text-2xl text-green-950">
                 Submit an Enquiry
               </h2>
-              <p className="text-neutral-600">
+              <p className="font--marriweather text-sm md:text-base text-neutral-700 leading-relaxed">
                 Tell us a little about your event.
               </p>
             </div>
-            <fieldset disabled={!!busy || sent} className="min-w-0 grid gap-4">
+            <fieldset disabled={!!busy || sent} className="min-w-0 grid gap-4 text-sm md:text-base">
               <label className="block space-y-1">
                 <span>Full Name *</span>
                 <input
@@ -350,7 +350,7 @@ export default function CheckAvailability() {
             </button>
           </form>
         </div>
-        <p className="text-center text-sm text-neutral-600">
+        <p className="font--marriweather text-center text-sm leading-relaxed text-neutral-600">
           Submitting an enquiry does not reserve or confirm a booking.
           Availability may change.
         </p>
