@@ -1,7 +1,7 @@
 import useJobs from "../hooks/useJobs.js";
 
 export default function Careers() {
-  const { jobs } = useJobs();
+  const { jobs, error, retry, loading } = useJobs();
 
   return (
     <section className="bg-[#fefefe] px-4 pt-18 lg:pt-20 pb-10 md:pb-14 font--inter-tight min-h-dvh">
@@ -15,7 +15,7 @@ export default function Careers() {
           </p>
         </header>
 
-        {jobs === null ? (
+        {loading ? (
           <div
             className="space-y-4"
             role="status"
@@ -30,6 +30,8 @@ export default function Careers() {
               </div>
             ))}
           </div>
+        ) : error ? (
+          <div role="alert" className="border border-neutral-200 p-5 text-center space-y-2"><p>Unable to load job openings.</p><button className="text-green-900 underline" onClick={retry}>Try again</button></div>
         ) : jobs.length === 0 ? (
           <div className="bg-white border border-neutral-200 rounded-xl p-5 md:p-8 shadow-sm text-center space-y-2">
             <h2 className="font--dm-serif-display text-xl md:text-2xl text-green-950">

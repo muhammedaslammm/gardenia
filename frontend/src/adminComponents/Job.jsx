@@ -1,51 +1,62 @@
 import { PencilSimpleLine, Trash } from "phosphor-react";
-
-const Job = ({ job, update, selected, deleteJob }) => {
+export default function Job({ job, update, deleteJob }) {
   return (
-    <div className="bg-[#0f592e]/10 flex justify-between p-4">
-      <div className="space-y-4">
+    <article className="bg-white border border-neutral-300 p-4 sm:p-5 space-y-4 text-sm min-w-0">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <h2 className="font-semibold text-base break-words min-w-0">
+          {job.title}
+        </h2>
+        <span className="bg-green-100 text-green-900 px-2 py-1 text-xs font-medium">
+          {job.job_type}
+        </span>
+      </div>
+      <p className="whitespace-pre-wrap break-words text-neutral-700">
+        {job.description}
+      </p>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="min-w-0">
+          <div className="text-neutral-500">Enquiry email</div>
+          <a
+            className="text-green-900 hover:underline break-all"
+            href={`mailto:${job.enquiry_email}`}
+          >
+            {job.enquiry_email}
+          </a>
+        </div>
         <div>
-          <div className="font-medium">{job.title}</div>
-          <div className="w-[90%] text-neutral-700">{job.description}</div>
+          <div className="text-neutral-500">Enquiry phone</div>
+          {job.enquiry_phone ? (
+            <a
+              className="text-green-900 hover:underline"
+              href={`tel:${job.enquiry_phone}`}
+            >
+              {job.enquiry_phone}
+            </a>
+          ) : (
+            "Not provided"
+          )}
         </div>
-
-        <div className="flex flex-col lg:flex-row gap-4 lg:gap-0 justify-between lg:items-end w-full">
-          <div className="flex flex-col gap-1 lg:gap-0 text-[.9rem]">
-            <div className="leading-[1.1rem] lg:gap-0">
-              <span className="text-neutral-500">Enquiry Email :</span>{" "}
-              <span>{job.enquiry_email}</span>
-            </div>
-            {job.enquiry_phone && (
-              <div>
-                <span className="text-neutral-500">Enquiry Phone :</span>{" "}
-                <span>{job.enquiry_phone}</span>
-              </div>
-            )}
-          </div>
-          <div className="space-x-4 text-[.9rem]">
-            <span className="text-neutral-500">Job Role</span>
-            <span>{job.job_type}</span>
-          </div>
+        <div>
+          <div className="text-neutral-500">Job type</div>
+          <div>{job.job_type}</div>
         </div>
       </div>
-      <div className="flex gap-2">
-        <PencilSimpleLine
-          className={`h-4 w-4 ${
-            selected === job._id
-              ? "cursor-not-allowed text-neutral-500"
-              : "cursor-pointer"
-          }`}
-          onClick={() => {
-            if (selected !== job._id) update(job._id);
-          }}
-        />
-        <Trash
-          className="h-4 w-4 cursor-pointer"
-          onClick={() => deleteJob(job._id)}
-        />
+      <div className="border-t border-neutral-200 pt-3 flex flex-wrap justify-end gap-2">
+        <button
+          type="button"
+          onClick={() => update(job)}
+          className="border border-neutral-300 px-3 py-2 flex items-center gap-2 text-green-900 hover:bg-green-50 cursor-pointer"
+        >
+          <PencilSimpleLine size={16} /> Edit Job
+        </button>
+        <button
+          type="button"
+          onClick={() => deleteJob(job)}
+          className="border border-red-300 px-3 py-2 flex items-center gap-2 text-red-800 hover:bg-red-50 cursor-pointer"
+        >
+          <Trash size={16} /> Delete
+        </button>
       </div>
-    </div>
+    </article>
   );
-};
-
-export default Job;
+}
