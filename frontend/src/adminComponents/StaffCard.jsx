@@ -1,132 +1,142 @@
 import { apiRequest } from "../utils/api";
 import dayjs from "dayjs";
-import { DotsThree, Spinner } from "phosphor-react";
-import { useEffect, useRef, useState } from "react";
+import { Spinner, X, Warning, Trash, Prohibit } from "phosphor-react";
+import { useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { toast } from "sonner";
 
 const StaffCard = ({ user, refetch }) => {
-  let [option, setOption] = useState(false);
-  let optionRef = useRef(null);
-  let [blockLoading, setBlockLoading] = useState(false);
-  let [deleteLoading, setDeleteLoading] = useState(false);
-
-
-  useEffect(() => {
-    const handleClickEvent = (e) => {
-      if (optionRef.current && !optionRef.current.contains(e.target)) {
-        setOption(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickEvent);
-  }, []);
-
-  const updateBlock = async () => {
+  const [action, setAction] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const busy = useRef(false);
+  const deleting = action === "delete";
+  const label = deleting
+    ? "Delete User"
+    : user.blocked
+      ? "Unblock User"
+      : "Block User";
+  const close = () => {
+    if (!busy.current) setAction(null);
+  };
+  const submit = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    setLoading(true);
     try {
-      if (deleteLoading || blockLoading) return;
-      setBlockLoading(true);
-      const result = await apiRequest(`/api/users/${user._id}`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ blocked: !user.blocked }),
-        credentials: "include",
-      });
-      setBlockLoading(false);
-      
+      const result = await apiRequest(
+        `/api/users/${user._id}`,
+        deleting
+          ? { method: "DELETE" }
+          : { method: "PATCH", body: { blocked: !user.blocked } },
+      );
       toast.success(result.message);
-      setOption(false);
-      refetch();
+      setAction(null);
+      await refetch();
     } catch (error) {
-      console.log("failed to handle user block:", error.message);
       toast.error(error.message);
     } finally {
-      setBlockLoading(false);
+      busy.current = false;
+      setLoading(false);
     }
   };
-
-  const deleteUser = async () => {
-    try {
-      if (deleteLoading || blockLoading) return;
-      setDeleteLoading(true);
-      const result = await apiRequest(`/api/users/${user._id}`, {
-        method: "DELETE",
-        credentials: "include",
-      });
-      setDeleteLoading(false);
-      
-      toast.success(result.message);
-      setOption(false);
-      refetch();
-    } catch (error) {
-      console.log(error.message);
-      toast.error(error.message);
-    } finally {
-      setDeleteLoading(false);
-    }
-  };
-
-  const block_button_text = user.blocked ? "Unblock User" : "Block User";
   return (
-    <div
-      key={user._id}
-      className="grid grid-cols-6 text-center py-2 odd:bg-neutral-200/60  transition-colors"
-    >
-      <div>{dayjs(user.createdAt).format("DD-MM-YYYY")}</div>
-      <div className="">{user.username}</div>
-      <div className="">{user.email}</div>
-      <div className="capitalize">{user.role}</div>
-      <div
-        className={`font-medium ${user.blocked ? "text-red-800" : "text-green-800"}`}
-      >
-        {user.blocked ? "Blocked" : "Active"}
-      </div>
-      <div className="relative flex justify-center items-center">
-        <DotsThree
-          weight="bold"
-          className="w-[1.3rem] h-[1.3rem] cursor-pointer"
-          onClick={() => setOption(true)}
-        />
-
-        {option && (
-          <div
-            className="absolute top-full left-0 bg-white shadow-xl text-[.8rem] flex flex-col z-100"
-            ref={optionRef}
+    <tr className="hover:bg-neutral-50 transition-colors">
+      <td className="px-4 py-4 font-medium break-words max-w-[12rem]">
+        {user.username}
+      </td>
+      <td className="px-4 py-4 break-all max-w-[18rem]">{user.email}</td>
+      <td className="px-4 py-4 capitalize">{user.role}</td>
+      <td className="px-4 py-4 whitespace-nowrap">
+        {dayjs(user.createdAt).format("DD MMM YYYY")}
+      </td>
+      <td className="px-4 py-4">
+        <span
+          className={`inline-block px-2 py-1 text-xs font-medium ${user.blocked ? "bg-red-50 text-red-800" : "bg-green-100 text-green-900"}`}
+        >
+          {user.blocked ? "Blocked" : "Active"}
+        </span>
+      </td>
+      <td className="px-4 py-4">
+        <div className="flex items-center gap-2 whitespace-nowrap">
+          <button
+            type="button"
+            onClick={() => setAction("block")}
+            className="flex items-center gap-2 border border-neutral-300 px-3 py-2 text-green-900 hover:bg-green-50 cursor-pointer"
           >
-            <button
-              className={` py-2 px-4 border-b border-neutral-200 hover:bg-neutral-100 transition-colors ${(deleteLoading || blockLoading) && "cursor-not-allowed opacity-70"}`}
-              disabled={deleteLoading || blockLoading}
-              onClick={updateBlock}
+            <Prohibit />
+            {user.blocked ? "Unblock" : "Block"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setAction("delete")}
+            className="flex items-center gap-2 border border-red-200 px-3 py-2 text-red-800 hover:bg-red-50 cursor-pointer"
+          >
+            <Trash />
+            Delete
+          </button>
+        </div>
+        {action &&
+          createPortal(
+            <div
+              className="fixed inset-0 z-[1000] bg-black/30 flex items-center justify-center"
+              role="dialog"
+              aria-modal="true"
+              aria-label={label}
             >
-              {blockLoading ? (
-                <div className="flex items-center gap-1">
-                  Updating{" "}
-                  <Spinner className="w-[1rem] h-[1rem] animate-spin" />
+              <div className="w-[40rem] max-w-[95vw] max-h-[90vh] overflow-y-auto bg-white py-4 px-6 mb-[2rem] font--inter-tight space-y-6">
+                <div className="flex justify-between items-center gap-3">
+                  <h2 className="text-[1.6rem] font--dm-serif-display">
+                    {label}
+                  </h2>
+                  <button
+                    type="button"
+                    aria-label="Close"
+                    disabled={loading}
+                    onClick={close}
+                  >
+                    <X size={22} className="text-red-700 cursor-pointer" />
+                  </button>
                 </div>
-              ) : (
-                block_button_text
-              )}
-            </button>
-            <button
-              className={` py-2 px-4 text-red-700 hover:bg-neutral-100 transition-colors ${(deleteLoading || blockLoading) && "cursor-not-allowed opacity-70"}`}
-              onClick={deleteUser}
-              disabled={deleteLoading || blockLoading}
-            >
-              {deleteLoading ? (
-                <div className="flex items-center gap-1">
-                  Deleteing{" "}
-                  <Spinner className="w-[1rem] h-[1rem] animate-spin" />
+                <p>
+                  {label} — <strong>{user.username}</strong>?
+                </p>
+                <div
+                  className={`flex items-start gap-2 border p-3 text-sm ${deleting || !user.blocked ? "bg-red-50 border-red-200 text-red-800" : "bg-green-50 border-green-200 text-green-900"}`}
+                >
+                  <Warning size={20} className="shrink-0" />
+                  <p>
+                    {deleting
+                      ? "This account will be removed from the user list and will no longer have access. This action cannot be undone through the admin panel."
+                      : user.blocked
+                        ? "This user will regain access to the admin panel."
+                        : "This user will lose access until their account is unblocked."}
+                  </p>
                 </div>
-              ) : (
-                " Delete User"
-              )}
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
+                <div className="flex gap-3">
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={close}
+                    className="border border-neutral-300 px-5 py-2.5 cursor-pointer disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={submit}
+                    className={`flex-1 flex justify-center items-center gap-2 text-white py-2.5 cursor-pointer disabled:opacity-50 ${deleting || !user.blocked ? "bg-red-800 hover:bg-red-900" : "bg-green-900 hover:bg-green-800"}`}
+                  >
+                    {loading && <Spinner size={18} className="animate-spin" />}
+                    {label}
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )}
+      </td>
+    </tr>
   );
 };
-
 export default StaffCard;

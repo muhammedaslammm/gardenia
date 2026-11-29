@@ -5,14 +5,20 @@ import { useState } from "react";
 import StaffModal from "./modals/StaffModal.jsx";
 
 const Staffs = () => {
-  const { users, refetch } = useUsers();
+  const { users, refetch, loading, error } = useUsers();
   const [box, setBox] = useState(false);
 
   return (
-    <main className="space-y-2">
+    <main className="space-y-4 font--inter-tight min-w-0">
       <h1>Staffs</h1>
-      <div className="flex gap-4 text-[.9rem]">
-        <StaffBody users={users} open={setBox} refetch={refetch} />
+      <div className="min-w-0">
+        <StaffBody
+          loading={loading}
+          error={error}
+          users={users}
+          open={setBox}
+          refetch={refetch}
+        />
       </div>
       {box &&
         createPortal(
