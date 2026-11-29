@@ -16,9 +16,16 @@ export default function Careers() {
         </header>
 
         {jobs === null ? (
-          <div className="space-y-4" role="status" aria-label="Loading job openings">
+          <div
+            className="space-y-4"
+            role="status"
+            aria-label="Loading job openings"
+          >
             {Array.from({ length: 2 }).map((_, i) => (
-              <div className="animation--container w-full h-48 rounded-xl" key={i}>
+              <div
+                className="animation--container w-full h-48 rounded-xl"
+                key={i}
+              >
                 <div className="animation--mask animation--loading__effect" />
               </div>
             ))}
@@ -29,13 +36,17 @@ export default function Careers() {
               No Current Job Openings
             </h2>
             <p className="font--marriweather text-base md:text-[1.1rem] text-neutral-700 leading-relaxed max-w-xl mx-auto">
-              We do not have any vacancies at the moment. Please check back for future career opportunities.
+              We do not have any vacancies at the moment. Please check back for
+              future career opportunities.
             </p>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4">
             {jobs.map((job) => (
-              <article key={job._id} className="min-w-0 bg-white border border-neutral-200 rounded-xl p-5 md:p-8 shadow-sm flex flex-col gap-4">
+              <article
+                key={job._id}
+                className="min-w-0 bg-white border border-neutral-200 rounded-xl p-5 md:p-8 shadow-sm flex flex-col gap-4"
+              >
                 <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
                   <h2 className="min-w-0 font--dm-serif-display text-xl md:text-2xl text-green-950 break-words">
                     {job.title}
@@ -50,18 +61,28 @@ export default function Careers() {
                 <div className="border-t border-neutral-200 pt-4 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-3 md:gap-6">
                   <div className="min-w-0 space-y-1">
                     <p className="text-sm text-neutral-500">Job Type</p>
-                    <p className="font-medium text-green-950 break-words">{job.job_type}</p>
+                    <p className="font-medium text-green-950 break-words">
+                      {job.job_type}
+                    </p>
                   </div>
                   <div className="min-w-0 space-y-1">
-                    <p className="text-sm text-neutral-500">Contact for enquiries</p>
+                    <p className="text-sm text-neutral-500">
+                      Contact for enquiries
+                    </p>
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-green-950">
                       {job.enquiry_email && (
-                        <a className="min-w-0 [overflow-wrap:anywhere] hover:underline" href={`mailto:${job.enquiry_email}`}>
+                        <a
+                          className="min-w-0 [overflow-wrap:anywhere] hover:underline"
+                          href={`mailto:${job.enquiry_email}`}
+                        >
                           {job.enquiry_email}
                         </a>
                       )}
                       {job.enquiry_phone && (
-                        <a className="min-w-0 break-words hover:underline" href={`tel:${job.enquiry_phone}`}>
+                        <a
+                          className="min-w-0 break-words hover:underline"
+                          href={`tel:${job.enquiry_phone}`}
+                        >
                           {job.enquiry_phone}
                         </a>
                       )}
