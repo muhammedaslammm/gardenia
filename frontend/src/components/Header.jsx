@@ -23,7 +23,7 @@ const Header = ({ func }) => {
           } left-4 md:left-10 lg:hidden`}
           onClick={func}
         >
-          <i className="fa-solid fa-bars text-[1.1rem] sm:text-[1.2rem] md:text-[1.3rem]"></i>
+          <i className="fa-solid fa-bars text-[1.1rem] sm:text-[1.4rem] md:text-[1.5rem]"></i>
         </div>
         <Link
           className={`absolute lg:static top-4 lg:top-0 left-[50%] -translate-x-[50%] w-[7rem] sm:w-[10rem] h-[4rem] lg:h-[7rem] lg:w-[10rem] -translate-y-[1rem] lg:-translate-x-[1rem]  lg:translate-y-0 bg-green-900 rounded-b-[1.5rem] `}
@@ -49,13 +49,13 @@ const Header = ({ func }) => {
           <Phone
             className={`absolute lg:hidden ${
               currentPath === "home" ? "top-4" : "top-3"
-            } right-4 md:right-10  w-5 md:w-6 h-6`}
+            } right-4 md:right-10 w-5 sm:w-6 sm:h-6 md:w-7 md:h-7 h-6`}
             weight="bold"
           />
         </a>
 
         <ul
-          className="hidden lg:flex items-center gap-5 lg:gap-7 xl:gap-8 text-[.8rem] md:text-[.8rem]  xl:text-[.9rem] font-medium uppercase"
+          className="hidden lg:flex items-center gap-5 lg:gap-4 xl:gap-8 text-[.8rem] lg:text-[.8rem]  xl:text-[.9rem] font-medium uppercase"
           style={{ fontFamily: "Inter Tight, serif" }}
         >
           {headerContent.map((n) => {

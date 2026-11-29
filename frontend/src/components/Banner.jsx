@@ -2,8 +2,8 @@ import { bannerImage, mobileBanner } from "../utils/images";
 import { useEffect, useRef, useState } from "react";
 import toSection from "../utils/toSection";
 import { Link } from "react-router-dom";
+import { Phone, CalendarCheck } from "phosphor-react";
 import AnimatedHeader from "./AnimatedHeader";
-import { CalendarCheck, Phone } from "phosphor-react";
 
 const Banner = ({ func }) => {
   const [animateHeaderStat, setAnimateHeaderStat] = useState(false);
@@ -34,7 +34,7 @@ const Banner = ({ func }) => {
         ref={bannerContainer}
       >
         <picture>
-          <source srcSet={mobileBanner} media="(max-width:500px)" />
+          <source srcSet={mobileBanner} media="(max-width:1024px)" />
           <img
             ref={imageRef}
             src={bannerImage}
@@ -43,38 +43,48 @@ const Banner = ({ func }) => {
           />
         </picture>
 
-        <div className="absolute bottom-[5rem] sm:bottom-[15rem] md:bottom-[20rem] lg:bottom-[20rem] xl:bottom-[26%] left-[50%] w-full max-w-[90rem] -translate-x-[50%] text-white sm:flex flex-col gap-3 xl:gap-5 z-20 items-center justify-center ">
+        <div className="absolute bottom-[5rem] sm:bottom-[5rem] md:bottom-[8rem] lg:bottom-[9rem] xl:bottom-[30%] left-[50%] w-full max-w-[90rem] sm:max-w-[40rem] md:max-w-[45rem] xl:max-w-[90rem] -translate-x-[50%] text-white sm:flex flex-col gap-3 xl:gap-5 z-20 items-center justify-center ">
           <h1 className="text-[2rem] leading-[2.8rem] font--dm-serif-display text-center sm:hidden">
             Space & Memories
           </h1>
           <h1
-            className="hidden sm:block sm:text-[2.8rem] md:text-[3.5rem] lg:text-[4.5rem] xl:text-[6rem] xl:max-w-[90rem] font-semibold uppercase leading-[2.4rem] sm:leading-[2.7rem] md:leading-[3.7rem] lg:leading-[4.2rem] xl:leading-[5.5rem] sm:text-center"
+            className="hidden sm:block sm:text-[3.6rem] md:text-[4.5rem] lg:text-[4.5rem] xl:text-[6rem] xl:max-w-[90rem] font-semibold uppercase leading-[2.4rem] sm:leading-[3rem] md:leading-[4.3rem] lg:leading-[4.2rem] xl:leading-[5.5rem] sm:text-center"
             style={{ fontFamily: "Playfair Display, serif" }}
           >
             the <span className="text-[#22a85a]">space</span> that speaks your{" "}
             <span className="text-[#22a85a]">memories</span>
           </h1>
           <h2
-            className="mx-auto w-[80%] sm:w-[85%] xl:w-full text-[1rem] sm:text-[1.2rem] xl:text-[1.35rem] text-neutral-400 leading-[1.3rem] sm:text-neutral-200 xl:uppercase text-center"
+            className="mx-auto w-[80%] sm:w-[85%] xl:w-full text-[1rem] sm:text-[1.2rem] xl:text-[1.35rem] text-neutral-300 leading-[1.3rem] sm:text-neutral-200 xl:uppercase text-center"
             style={{ fontFamily: "Inter Tight, serif" }}
           >
             Weddings, expos, summits—we shape the space to fit your story.
           </h2>
-          <div className="mt-[1rem] sm:mt-[2rem] flex flex-col sm:flex-row justify-center gap-2 sm:gap-4">
-            <div
-              className="banner-button hidden sm:flex items-center justify-center gap-2 bg-white/80 text-green-800 hover:bg-white transition-colors font--inter-tight"
+          <div className="mt-[1.5rem] flex flex-wrap justify-center gap-2 sm:gap-2 px-2">
+            <button
+              type="button"
+              className="hidden sm:flex items-center justify-center gap-2 max-w-full text-center font--inter-tight text-sm sm:text-base font-semibold px-2 py-2 md:px-4 md:py-3 rounded-sm shadow-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-3px] bg-white text-green-800 hover:bg-white focus-visible:outline-green-800 cursor-pointer"
               onClick={() => toSection("contact")}
             >
-              <Phone size={20} weight="regular" aria-hidden="true" />
+              <Phone
+                size={20}
+                weight="bold"
+                aria-hidden="true"
+                className="shrink-0"
+              />
               Contact Now
-            </div>
-
+            </button>
             <Link
-              className="banner-button flex items-center justify-center gap-2 bg-green-900 hover:bg-green-800 transition-colors text-white font--inter-tight"
+              className="flex items-center justify-center gap-2 max-w-full text-center font--inter-tight text-sm sm:text-base font-semibold px-2 py-2 md:px-4 md:py-3 rounded-sm shadow-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-3px] bg-green-900 hover:bg-green-800 text-white focus-visible:outline-white"
               to="/check-availability"
             >
-              <CalendarCheck size={20} weight="regular" aria-hidden="true" />
-              Check Event Availability
+              <CalendarCheck
+                size={20}
+                weight="bold"
+                aria-hidden="true"
+                className=""
+              />
+              Check Venue Availability
             </Link>
           </div>
         </div>
