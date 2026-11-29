@@ -13,9 +13,7 @@ const LeftCard = ({ data }) => {
           </div>
         </div>
 
-        <p className="text-[1rem] md:text-[1rem] lg:text-[1.15rem] leading-[1.5rem] lg:leading-[1.65rem]">
-          {data.short_description}
-        </p>
+        <p className="paragraph--section">{data.short_description}</p>
       </div>
       <div className="flex flex-col md:flex-row gap-2 sm:gap-3 md:gap-4">
         <div className="w-full">

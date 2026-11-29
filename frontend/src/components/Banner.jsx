@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import toSection from "../utils/toSection";
 import { Link } from "react-router-dom";
 import AnimatedHeader from "./AnimatedHeader";
+import { CalendarCheck, Phone } from "phosphor-react";
 
 const Banner = ({ func }) => {
   const [animateHeaderStat, setAnimateHeaderStat] = useState(false);
@@ -28,6 +29,7 @@ const Banner = ({ func }) => {
   return (
     <>
       <section
+        id="home-banner"
         className="relative w-full h-[80svh] md:h-[100svh] overflow-hidden"
         ref={bannerContainer}
       >
@@ -41,7 +43,7 @@ const Banner = ({ func }) => {
           />
         </picture>
 
-        <div className="absolute bottom-[5rem] sm:bottom-[15rem] md:bottom-[20rem] lg:bottom-[20rem] xl:bottom-[30%] left-[50%] w-full max-w-[90rem] -translate-x-[50%] text-white sm:flex flex-col gap-3 xl:gap-5 z-20 items-center justify-center ">
+        <div className="absolute bottom-[5rem] sm:bottom-[15rem] md:bottom-[20rem] lg:bottom-[20rem] xl:bottom-[26%] left-[50%] w-full max-w-[90rem] -translate-x-[50%] text-white sm:flex flex-col gap-3 xl:gap-5 z-20 items-center justify-center ">
           <h1 className="text-[2rem] leading-[2.8rem] font--dm-serif-display text-center sm:hidden">
             Space & Memories
           </h1>
@@ -58,17 +60,20 @@ const Banner = ({ func }) => {
           >
             Weddings, expos, summits—we shape the space to fit your story.
           </h2>
-          <div className="mt-[1rem] flex justify-center gap-2 sm:gap-4">
+          <div className="mt-[1rem] sm:mt-[2rem] flex flex-col sm:flex-row justify-center gap-2 sm:gap-4">
             <div
-              className="banner-button bg-white/80 text-green-800 hover:bg-white transition-colors font--inter-tight"
+              className="banner-button hidden sm:flex items-center justify-center gap-2 bg-white/80 text-green-800 hover:bg-white transition-colors font--inter-tight"
               onClick={() => toSection("contact")}
             >
+              <Phone size={20} weight="regular" aria-hidden="true" />
               Contact Now
             </div>
+
             <Link
-              className="banner-button bg-green-900 hover:bg-green-800 transition-colors text-white font--inter-tight"
+              className="banner-button flex items-center justify-center gap-2 bg-green-900 hover:bg-green-800 transition-colors text-white font--inter-tight"
               to="/check-availability"
             >
+              <CalendarCheck size={20} weight="regular" aria-hidden="true" />
               Check Event Availability
             </Link>
           </div>

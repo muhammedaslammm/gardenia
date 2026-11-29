@@ -14,11 +14,11 @@ const Space = () => {
   return (
     <main className="min-h-screen pt-[4rem] md:pt-[3.5rem] lg:pt-[6.5rem] w-[90%] xl:w-[85%] mx-auto space-y-8">
       <div className="space-y-4 md:space-y-8">
-        <div className="flex flex-col lg:flex-row items-start lg:items-baseline-last  lg:justify-between">
+        <div className="flex flex-col lg:flex-row items-start lg:items-baseline-start  lg:justify-between">
           <h1 className="text-[1.4rem] lg:text-[2rem] lg:leading-[2.3rem] xl:text-[2.7rem] text-[#0f592e] uppercase font-semibold font--marriweather">
             {name}
           </h1>
-          <p className="hidden md:block w-full lg:max-w-[50rem] sm:text-[1.2rem] text-[#364e40] sm:leading-[1.5rem] sm:text-justify">
+          <p className="hidden md:block w-full lg:max-w-[50rem] paragraph--section">
             {main_description}
           </p>
           <p className="md:hidden text-[1rem] sm:text-[1.05rem]">

@@ -6,7 +6,7 @@ import toSection from "../utils/toSection";
 const Footer = () => {
   let { headerContent } = getHeaderContent();
   return (
-    <footer className="mt-6 xl:mt-10 mx-auto pt-4 xl:pt-4 space-y-8 xl:space-y-8 bg-[#081e10] text-white ">
+    <footer className="mt-6 xl:mt-0 mx-auto pt-4 xl:pt-4 space-y-8 xl:space-y-8 bg-[#081e10] text-white ">
       <div className="w-[90%] xl:w-[85%] mx-auto space-y-4">
         <div
           className="top flex justify-between items-center"

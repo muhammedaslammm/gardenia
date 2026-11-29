@@ -15,7 +15,7 @@ const About = () => {
       <div className="space-y-8 xl:space-y-10">
         <div>
           <p
-            className={`about-para ${
+            className={`paragraph--section ${
               !textReveal
                 ? "!line-clamp-4 lg:!line-clamp-none"
                 : "!line-clamp-none"

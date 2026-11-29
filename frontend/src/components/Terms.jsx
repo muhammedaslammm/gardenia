@@ -13,7 +13,7 @@ const Terms = () => {
           </p>
         </div>
         <div className="bg-white rounded-xl border border-neutral-200 shadow-sm p-5 md:p-8 lg:p-10">
-          <ol className="list-decimal pl-6 md:pl-8 space-y-4 md:space-y-5 text-base md:text-[1.1rem] leading-relaxed text-neutral-800 marker:font-medium marker:text-[#0f592e]">
+          <ol className="list-decimal pl-6 md:pl-8 space-y-4 md:space-y-5 paragraph--section text-neutral-800 marker:font-medium marker:text-[#0f592e]">
             {terms.terms.map((term) => (
               <li key={term.note} className="pl-1 md:pl-2">
                 {term.note}
