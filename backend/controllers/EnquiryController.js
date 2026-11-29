@@ -35,7 +35,7 @@ export const updateEnquiry = async (req, res) => {
   if (typeof req.body.read !== "boolean") invalid("Invalid read status.");
   let updated_enquiry = await Enquiry.findByIdAndUpdate(
     id,
-    { read: !req.body.read },
+    { read: req.body.read },
     { new: true },
   );
   if (!updated_enquiry) return res.status(404).json({ message: "Enquiry not found" });

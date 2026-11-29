@@ -21,33 +21,26 @@ const GalleryIMG = ({ folderID, img, refetch }) => {
 
   return (
     <>
-      <div className="relative overflow-hidden mb-4">
+      <div className="relative overflow-hidden mb-4 break-inside-avoid">
         <img
           src={`${IMAGE_URL}/${img.public_id}`}
           alt=""
           className="w-full h-full object-cover"
         />
         <button
-          className="bg-neutral-300/30 absolute right-2 top-2 p-1 rounded-full hover:bg-red-400 cursor-pointer"
+          className="bg-neutral-300/30 absolute right-2 top-2 p-1  hover:bg-red-400 cursor-pointer"
+          aria-label="Delete image"
           onClick={() => setModal(true)}
         >
           <X className="w-5 h-5" />
         </button>
       </div>
-      {modal && (
-        <div className={`fixed inset-0 z-100`}>
-          <div
-            className={`absolute top-8 ${modal ? "translate-y-0" : "-translate-y-[200%]"} transition-transform duration-500 right-[50%] translate-x-[50%]`}
-          >
-            <GalleryImageDeleteModal
-              deleteImage={deleteImage}
-              cancel={() => setModal(false)}
-            />
-          </div>
-        </div>
+      {modal && createPortal(
+        <div className="fixed inset-0 z-100 bg-black/50 flex items-center justify-center">
+          <GalleryImageDeleteModal deleteImage={deleteImage} cancel={() => setModal(false)} />
+        </div>, document.getElementById("modal--gallery")
       )}
     </>
   );
 };
-
 export default GalleryIMG;
