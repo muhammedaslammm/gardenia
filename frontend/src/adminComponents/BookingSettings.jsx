@@ -1,138 +1,56 @@
 import { useEffect, useState, useContext } from "react";
+import { createPortal } from "react-dom";
 import { Navigate } from "react-router-dom";
 import { AuthContext } from "../contexts/AuthContext.jsx";
-import { toast } from "sonner";
-import { Spinner } from "phosphor-react";
+import { PencilSimple } from "phosphor-react";
 import { apiRequest } from "../utils/api";
-import InputLabel from "./InputLabel";
+import BufferModal from "./modals/BufferModal";
 
-const DEFAULT_HOURS = {
-  main_hall: { beforeHours: 2, afterHours: 2 },
-  mini_hall: { beforeHours: 2, afterHours: 2 },
+const HALLS = [["main_hall", "Main Hall"], ["mini_hall", "Mini Hall"]];
+const formatDuration = (minutes) => {
+  const hours = Math.floor(minutes / 60), rest = minutes % 60;
+  return [hours ? `${hours} ${hours === 1 ? "hour" : "hours"}` : "", rest ? `${rest} min` : ""].filter(Boolean).join(" ") || "0 min";
 };
 
-const HALLS = [
-  ["main_hall", "Main Hall"],
-  ["mini_hall", "Mini Hall"],
-];
-
-const BookingSettings = () => {
+export default function BookingSettings() {
   const { user } = useContext(AuthContext);
-  const [values, setValues] = useState(DEFAULT_HOURS);
+  const [values, setValues] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const [modal, setModal] = useState(null);
   useEffect(() => {
-    const loadSettings = async () => {
-      try {
-        const result = await apiRequest("/api/booking-settings");
-        setValues({
-          main_hall: {
-            beforeHours: (result.hallBuffers?.main_hall?.beforeMinutes ?? 120) / 60,
-            afterHours: (result.hallBuffers?.main_hall?.afterMinutes ?? 120) / 60,
-          },
-          mini_hall: {
-            beforeHours: (result.hallBuffers?.mini_hall?.beforeMinutes ?? 120) / 60,
-            afterHours: (result.hallBuffers?.mini_hall?.afterMinutes ?? 120) / 60,
-          },
-        });
-      } catch (error) {
-        toast.error(error.message || "Unable to load booking settings.");
-      } finally {
-        setLoading(false);
-      }
-    };
-    loadSettings();
-  }, []);
-
-  const updateValue = (hall, field, value) => {
-    setValues((current) => ({
-      ...current,
-      [hall]: { ...current[hall], [field]: value },
-    }));
-  };
-
-  const saveSettings = async (event) => {
-    event.preventDefault();
-    const parsed = {};
-    for (const [hall, config] of Object.entries(values)) {
-      parsed[hall] = {};
-      for (const field of ["beforeHours", "afterHours"]) {
-        const value = Number(config[field]);
-        if (!Number.isFinite(value) || value < 0 || value > 24 || !Number.isInteger(value * 4)) {
-          toast.error("Enter a value from 0 to 24 hours in 15-minute increments.");
-          return;
-        }
-        parsed[hall][field] = value;
-      }
-    }
-
-    try {
-      setSaving(true);
-      await apiRequest("/api/booking-settings", {
-        method: "PATCH",
-        body: { hallBuffers: parsed },
-      });
-      toast.success("Booking settings saved.");
-    } catch (error) {
-      toast.error(error.message || "Unable to save booking settings.");
-    } finally {
-      setSaving(false);
-    }
-  };
-
+    if (user?.role === "staff") return;
+    const controller = new AbortController();
+    setLoading(true);
+    setError("");
+    apiRequest("/api/booking-settings", { signal: controller.signal })
+      .then(result => { if (!controller.signal.aborted) setValues(result.hallBuffers); })
+      .catch(err => { if (!controller.signal.aborted) setError(err.message || "Unable to load booking settings."); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [attempt, user?.role]);
   if (user?.role === "staff") return <Navigate to="/admin/events" replace />;
-
-  if (loading) {
-    return <div className="flex items-center gap-2 py-10">Loading settings <Spinner className="animate-spin" /></div>;
-  }
-
   return (
-    <main className="max-w-4xl">
-      <div className="text-xl font-medium mb-2">Booking Settings</div>
-      <p className="text-sm text-neutral-600 mb-6">
-        Set the default preparation time before an event and clearing time after an event.
-        These defaults are used for new bookings. Staff can adjust them for an individual booking.
-      </p>
-
-      <form onSubmit={saveSettings} className="space-y-6">
-        {HALLS.map(([hall, title]) => (
-          <section key={hall} className="bg-white border border-neutral-200 p-4 space-y-4">
-            <h2 className="font-medium">{title}</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {[
-                ["beforeHours", "Before event"],
-                ["afterHours", "After event"],
-              ].map(([field, label]) => (
-                <div key={field}>
-                  <InputLabel title={`${label} (hours)`} />
-                  <input
-                    type="number"
-                    min="0"
-                    max="24"
-                    step="0.25"
-                    className="a--input"
-                    value={values[hall][field]}
-                    onChange={(event) => updateValue(hall, field, event.target.value)}
-                    required
-                  />
-                  <p className="text-xs text-neutral-500 mt-1">Use increments of 0.25 hours (15 minutes).</p>
-                </div>
-              ))}
-            </div>
-          </section>
-        ))}
-
-        <button
-          type="submit"
-          disabled={saving}
-          className="px-5 py-2 bg-green-800 text-white font-medium disabled:opacity-60"
-        >
-          {saving ? <span className="flex items-center gap-2">Saving <Spinner className="animate-spin" /></span> : "Save Settings"}
-        </button>
-      </form>
+    <main className="flex flex-col gap-4 font--inter-tight">
+      <h1>Booking Settings</h1>
+      <div className="w-full max-w-4xl flex flex-col gap-4">
+        <p className="text-sm text-neutral-600">Manage the preparation time before an event and clearing time after an event for each hall. These buffers are used when calculating public venue availability.</p>
+        {loading ? <div role="status" aria-label="Loading booking settings" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {HALLS.map(([hall]) => <div key={hall} className="animation--container h-48 w-full"><div className="animation--mask animation--loading__effect" /></div>)}
+        </div> : error || !values ? <div role="alert" className="border border-red-200 bg-red-50 p-4 text-sm text-red-800 space-y-3"><p>{error || "Unable to load booking settings."}</p><button type="button" className="underline cursor-pointer" onClick={() => setAttempt(n => n + 1)}>Try again</button></div> :
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {HALLS.map(([hall, title]) => <article key={hall} className="bg-white border border-neutral-300 p-4 sm:p-5 space-y-4 text-sm">
+              <h2 className="font-semibold text-base">{title}</h2>
+              <div className="grid grid-cols-2 gap-3">
+                <div><div className="text-neutral-500">Before event</div><div className="font-medium text-lg">{formatDuration(values[hall]?.beforeMinutes ?? 120)}</div><p className="text-xs text-neutral-500">Preparation time</p></div>
+                <div><div className="text-neutral-500">After event</div><div className="font-medium text-lg">{formatDuration(values[hall]?.afterMinutes ?? 120)}</div><p className="text-xs text-neutral-500">Clearing time</p></div>
+              </div>
+              <div className="border-t border-neutral-200 pt-3 flex justify-end"><button type="button" onClick={() => setModal({ hall, title })} className="border border-neutral-300 px-3 py-2 text-green-900 hover:bg-green-50 cursor-pointer flex items-center gap-2"><PencilSimple size={18} aria-hidden="true" /> Update Buffer</button></div>
+            </article>)}
+          </div>}
+      </div>
+      {modal && createPortal(<div className="fixed inset-0 bg-black/50 flex items-center justify-center z-100"><BufferModal key={modal.hall} {...modal} values={values[modal.hall]} close={() => setModal(null)} onSaved={result => { setValues(result.hallBuffers); setModal(null); }} /></div>, document.body)}
     </main>
   );
-};
-
-export default BookingSettings;
+}
