@@ -1,3 +1,4 @@
+import { staffPastDate, pastDateMessage } from "../utils/pastDatePolicy";
 import RescheduleModal from "./modals/RescheduleModal";
 import {
   ArrowSquareOut,
@@ -33,7 +34,8 @@ const EventData = () => {
         data.createdAt &&
         indiaDay(data.createdAt) === indiaDay(Date.now())));
   const finalized = data?.payment?.total_amount != null;
-  let isPast = dayjs(data?.date).isBefore(dayjs());
+  const pastRestricted = staffPastDate(user?.role, data?.date);
+  const settled = data?.payment?.payment_settled || data?.payment?.remaining_amount === 0;
 
   let getCurrency = (amount) => {
     if (amount == null) return "Not finalized";
@@ -143,22 +145,19 @@ const EventData = () => {
                         </button>
                       )}
                       {finalized &&
-                        !data?.payment.payment_settled &&
                         !data?.cancelled && (
-                          <div
-                            className="border border-black text-black bg-white hover:bg-neutral-100 transition-colors font-medium  px-2 py-1 cursor-pointer "
+                          <button disabled={settled} title={settled ? "Booking amount settled" : undefined}
+                            className="disabled:opacity-50 disabled:cursor-not-allowed border border-black text-black bg-white hover:bg-neutral-100 transition-colors font-medium  px-2 py-1 cursor-pointer "
                             onClick={() => handleMode("discount")}
                           >
                             Add discount
-                          </div>
+                          </button>
                         )}
                       {finalized &&
-                        !data?.payment.payment_settled &&
-                        data?.payment.remaining_amount > 0 &&
                         !data?.cancelled && (
                           <button
-                            className="border border-red-800 text-red-800 bg-white hover:bg-red-50/50 transition-colors font-medium  px-2 py-1 cursor-pointer "
-                            onClick={() => handleMode("new")}
+                            className="border border-red-800 text-red-800 bg-white disabled:opacity-50 disabled:cursor-not-allowed hover:bg-red-50/50 transition-colors font-medium  px-2 py-1 cursor-pointer "
+                            disabled={settled} title={settled ? "Booking amount settled" : undefined} onClick={() => handleMode("new")}
                           >
                             Add new payment
                           </button>
@@ -274,24 +273,24 @@ const EventData = () => {
               </section>
             </section>
             <div className="self-end flex items-center gap-2 mt-8">
-              {!isPast && !data?.cancelled && (
+              {!data?.cancelled && (
                 <button
-                  className="text-red-800 border border-red-800 bg-white hover:text-red-700 hover:border-text-700 transition-colors font-medium  px-2 py-1 cursor-pointer "
-                  onClick={() => handleMode("cancellation")}
+                  className="text-red-800 border border-red-800 bg-white hover:text-red-700 hover:border-text-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium  px-2 py-1 cursor-pointer "
+                  disabled={pastRestricted} title={pastRestricted ? pastDateMessage : undefined} onClick={() => handleMode("cancellation")}
                 >
                   Cancel this event
                 </button>
               )}
               {canReschedule && (
                 <button
-                  className="bg-white text-black border border-black font-medium px-2 py-1 cursor-pointer "
-                  onClick={() => handleMode("reschedule")}
+                  className="disabled:opacity-50 disabled:cursor-not-allowed bg-white text-black border border-black font-medium px-2 py-1 cursor-pointer "
+                  disabled={pastRestricted} title={pastRestricted ? pastDateMessage : undefined} onClick={() => handleMode("reschedule")}
                 >
                   Reschedule event
                 </button>
               )}
               {["owner", "supervisor", "staff"].includes(user?.role) &&
-                !data?.cancelled && (
+                !data?.cancelled && (pastRestricted ? <button disabled title={pastDateMessage} className="bg-black text-white px-2 py-1 opacity-50 cursor-not-allowed">Update this event</button> :
                   <div className="border border-black bg-black text-white  transition-colors font-medium  px-2 py-1 cursor-pointer ">
                     <Link
                       to={`/admin/events/event-management?date=${data?.date}&event=${id}`}

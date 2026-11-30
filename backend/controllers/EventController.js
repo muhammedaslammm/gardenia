@@ -1,3 +1,4 @@
+import { assertStaffDate } from "../utils/pastDatePolicy.js";
 import {
   validateBooking,
   bookingFields,
@@ -43,6 +44,7 @@ export const createEvent = async (req, res) => {
   validateBooking(req.body);
   sameBookingDay(req.body.date, req.body.start_time, req.body.end_time);
   return await bookingTransaction(res, async (res, afterCommit) => {
+    assertStaffDate(req.userRole, req.body.date);
     const client_data = { ...req.body, ...validateInitialPayment(req.body) };
     let staff = await User.findOne({ _id: req.userId });
 
@@ -127,6 +129,7 @@ export const updateEvent = async (req, res) => {
         .json({ message: "Updation Failed : Event not found" });
     }
 
+    assertStaffDate(req.userRole, matching_event.date);
     if (matching_event.cancelled) {
       return res
         .status(409)
@@ -387,6 +390,7 @@ export const deleteEvent = async (req, res) => {
   return await bookingTransaction(res, async (res, afterCommit) => {
     const event = await Event.findById(id).select("date");
     if (!event) return res.status(404).json({ message: "Event not found" });
+    assertStaffDate(req.userRole, event.date);
     await lockBookingDate(event.date);
     await Event.deleteOne({ _id: id });
     await EventDate.updateOne(
@@ -575,6 +579,7 @@ export const cancelEvent = async (req, res) => {
     if (!event) return res.status(404).json({ message: "Event not found" });
     if (event.cancelled)
       return res.status(409).json({ message: "Event already cancelled" });
+    assertStaffDate(req.userRole, event.date);
     await lockBookingDate(event.date);
     let { username } = await User.findOne({ _id: req.userId }).select(
       "username",

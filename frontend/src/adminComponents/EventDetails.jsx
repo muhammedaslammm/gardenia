@@ -1,3 +1,4 @@
+import { pastDateMessage } from "../utils/pastDatePolicy";
 import dayjs from "dayjs";
 import advancedFormat from "dayjs/plugin/advancedFormat";
 import { Link } from "react-router-dom";
@@ -9,7 +10,7 @@ import Block from "./Block";
 
 dayjs.extend(advancedFormat);
 
-const EventDetails = ({ dateDetails, refetchData, fetchEvents, loading, canBook, canBlock, onBlock }) => {
+const EventDetails = ({ dateDetails, refetchData, fetchEvents, loading, canBook, canBlock, onBlock, pastRestricted }) => {
   let {
     events = [],
     blocks = [],
@@ -29,10 +30,23 @@ const EventDetails = ({ dateDetails, refetchData, fetchEvents, loading, canBook,
     mainhall_block_stat,
     minihall_block_stat,
     date,
+    true,
   );
 
-  let isPast = date ? date.isBefore(dayjs(), "day") : false;
-  let isToday = date ? date.isSame(dayjs(), "day") : false;
+  if (pastRestricted) {
+    const restrictedColors = { color: "#9f0712", bg: "#ffe2e2" };
+    block_message = {
+      ...block_message,
+      ...restrictedColors,
+      text: "Holding stage for events not available for any halls on this date. Only authorized users can make changes.",
+    };
+    const availability = message.text.replace(/^Booking Available\s*:\s*/i, "").replace(/\.$/, "");
+    message = {
+      ...message,
+      ...restrictedColors,
+      text: `${availability || "Booking availability is unavailable"}. Only authorized users can make bookings on past dates.`,
+    };
+  }
 
   const formatted_date = date ? date.format("Do MMMM, YYYY - dddd") : "";
 
@@ -181,7 +195,7 @@ const EventDetails = ({ dateDetails, refetchData, fetchEvents, loading, canBook,
                   )}
                 </div>
               )}
-              {!isPast && !isToday && (
+              {(
                 <div
                   className="p-4"
                   style={{
@@ -191,7 +205,7 @@ const EventDetails = ({ dateDetails, refetchData, fetchEvents, loading, canBook,
                 >
                   {block_message.text}{" "}
                   {canBlock && (
-                    <button type="button" className="underline cursor-pointer" onClick={onBlock}>
+                    <button type="button" className="underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" disabled={pastRestricted} title={pastRestricted ? pastDateMessage : undefined} onClick={onBlock}>
                       Block an event
                     </button>
                   )}
@@ -203,7 +217,7 @@ const EventDetails = ({ dateDetails, refetchData, fetchEvents, loading, canBook,
               >
                 {message.text}{" "}
               </div>
-              {canBook && (
+              {canBook && (pastRestricted ? <button disabled className="w-full py-2.5 bg-green-900 text-white opacity-50 cursor-not-allowed">Add Event</button> :
                 <Link
                   to={`/admin/events/event-management?date=${date.format("YYYY-MM-DD")}`}
                   className="w-full py-2.5 px-3 bg-green-900 text-white text-[.9rem] font-medium text-center hover:bg-green-800 transition-colors cursor-pointer"

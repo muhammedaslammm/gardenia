@@ -6,18 +6,16 @@ const getBlockMessage = (
   mainhall_block_stat,
   minihall_block_stat,
   date,
+  ignoreDateRestriction = false,
 ) => {
   const existingEvent = events.find((ev) => !ev.cancelled);
   const existingBlock = blocks[0];
   const existing_item = existingEvent || existingBlock;
 
   let message = { text: "", color: "#1c398e", bg: "#dbeafe" };
-  let isPast = date && date.isBefore(dayjs(), "day");
-  let isToday = date && date.isSame(dayjs(), "day");
 
   if (
-    isToday ||
-    isPast ||
+    (!ignoreDateRestriction && date && !date.isAfter(dayjs(), "day")) ||
     (mainhall_block_stat === 0 && minihall_block_stat === 0)
   ) {
     message.blocked = true;

@@ -1,3 +1,4 @@
+import { assertStaffDate } from "../utils/pastDatePolicy.js";
 import { dateOnly, timestamp, hall, phone, text, sameBookingDay, pick } from "../utils/requestValidation.js";
 import { bookingTransaction, lockBookingDate } from "../utils/bookingTransaction.js";
 import Block from "../models/BlockModal.js";
@@ -16,6 +17,7 @@ export const createBlock = async (req, res) => {
   text(b.requester_name, "requester name"); phone(b.phone_number_1, "phone number"); phone(b.phone_number_2, "secondary phone", true);
   return await bookingTransaction(res, async (res, afterCommit) => {
     const { date, stage } = req.body;
+    assertStaffDate(req.userRole, date);
     const { start_time, end_time, ...rest } = getBlockData(pick(req.body, ["requester_name", "phone_number_1", "phone_number_2", "start_time", "end_time"]));
     await lockBookingDate(date);
     const availability = await checkBlockAvailability({
@@ -66,6 +68,7 @@ export const deleteBlock = async (req, res) => {
     const block = await Block.findById(id).select("date");
     if (!block) return res.status(404).json({ message: "Block Not Found" });
 
+    assertStaffDate(req.userRole, block.date);
     await lockBookingDate(block.date);
     await Block.deleteOne({ _id: id });
     await EventDate.updateOne(

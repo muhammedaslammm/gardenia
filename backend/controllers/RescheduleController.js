@@ -1,3 +1,4 @@
+import { assertStaffDate } from "../utils/pastDatePolicy.js";
 import Event from '../models/EventModel.js';
 import EventDate from '../models/DateModel.js';
 import User from '../models/UserModel.js';
@@ -21,6 +22,7 @@ export const rescheduleEvent = async (req, res) => {
   return bookingTransaction(res, async (reply, afterCommit) => {
     const event = await Event.findById(req.params.id);
     if (!event) return reply.status(404).json({ message: 'Event not found.' });
+    assertStaffDate(req.userRole, event.date);
     if (event.cancelled) return reply.status(409).json({ message: 'Cancelled events cannot be rescheduled.' });
     const staff = await User.findById(req.userId).select('username role blocked deleted');
     if (!staff || staff.blocked || staff.deleted || !['owner', 'supervisor', 'staff'].includes(staff.role)) return reply.status(403).json({ message: 'Permission denied.' });

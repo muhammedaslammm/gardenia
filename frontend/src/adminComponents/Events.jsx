@@ -1,3 +1,6 @@
+import { staffPastDate, pastDateMessage } from "../utils/pastDatePolicy";
+import { useContext } from "react";
+import { AuthContext } from "../contexts/AuthContext";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { createPortal } from "react-dom";
@@ -31,6 +34,8 @@ const Events = () => {
     fetchEvents,
   } = useEvents();
 
+  const { user } = useContext(AuthContext);
+  const pastRestricted = staffPastDate(user?.role, selectedDate.format("YYYY-MM-DD"));
   const [blockModal, setBlockModal] = useState(false);
   const ready =
     !detailsLoading && dateDetails.date?.isSame(selectedDate, "day");
@@ -39,7 +44,6 @@ const Events = () => {
     (dateDetails.mainhall_stat !== 0 || dateDetails.minihall_stat !== 0);
   const canBlock =
     ready &&
-    selectedDate.isAfter(dayjs(), "day") &&
     (dateDetails.mainhall_block_stat !== 0 ||
       dateDetails.minihall_block_stat !== 0);
 
@@ -80,13 +84,13 @@ const Events = () => {
           {canBlock && (
             <button
               type="button"
-              className="border border-neutral-300 bg-white px-3 py-2 text-sm text-blue-900 hover:bg-blue-50 cursor-pointer"
-              onClick={() => setBlockModal(true)}
+              className="border border-neutral-300 bg-white px-3 py-2 text-sm text-blue-900 hover:bg-blue-50 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={pastRestricted} title={pastRestricted ? pastDateMessage : undefined} onClick={() => setBlockModal(true)}
             >
               Block Event
             </button>
           )}
-          {canBook && (
+          {canBook && (pastRestricted ? <button disabled title={pastDateMessage} className="bg-green-900 text-white px-3 py-2 text-sm opacity-50 cursor-not-allowed">Add Event</button> :
             <Link
               className="bg-green-900 text-white px-3 py-2 text-sm font-medium hover:bg-green-800"
               to={`/admin/events/event-management?date=${selectedDate.format("YYYY-MM-DD")}`}
@@ -164,12 +168,13 @@ const Events = () => {
           refetchData={refetchData}
           fetchEvents={fetchEvents}
           loading={detailsLoading}
+          pastRestricted={pastRestricted}
           canBook={canBook}
           canBlock={canBlock}
-          onBlock={() => setBlockModal(true)}
+          onBlock={() => !pastRestricted && setBlockModal(true)}
         />
       </div>
-      {blockModal &&
+      {blockModal && !pastRestricted &&
         createPortal(
           <div className="fixed inset-0 bg-black/30 flex justify-center items-center z-100">
             <BlockModal

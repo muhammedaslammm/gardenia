@@ -1,3 +1,4 @@
+import { staffPastDate, pastDateMessage } from "../utils/pastDatePolicy";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { CaretRight, Spinner } from "phosphor-react";
 import GeneralData from "./form/GeneralData";
@@ -27,6 +28,7 @@ const EventManagement = () => {
     crossedMidnight,
   } = useEvents2(eventId);
 
+  const pastRestricted = staffPastDate(user?.role, searchParams.get("date"));
   let date_string = dayjs(searchParams.get("date")).format("Do MMMM, YYYY");
   let message = getEventMessage(
     dateInfo?.mainhall_stat,
@@ -84,9 +86,10 @@ const EventManagement = () => {
         </div>
       )}
 
+      {pastRestricted && <p className="text-sm text-neutral-600">{pastDateMessage}</p>}
       <form
         className="flex flex-col gap-12 my-6"
-        onSubmit={handleSubmit(submitEvent)}
+        onSubmit={handleSubmit((values) => { if (!pastRestricted) return submitEvent(values); })}
       >
         <GeneralData
           stage_stat={stage_stat}
@@ -106,9 +109,9 @@ const EventManagement = () => {
         )}
 
         <button
-          className="w-1/6 self-end py-2 px-2 bg-green-800 text-white font-medium cursor-pointer "
+          className="disabled:opacity-50 disabled:cursor-not-allowed w-1/6 self-end py-2 px-2 bg-green-800 text-white font-medium cursor-pointer "
           type="submit"
-          disabled={stat === "loading"}
+          disabled={stat === "loading" || pastRestricted} title={pastRestricted ? pastDateMessage : undefined}
         >
           {stat === "loading" ? (
             <div className="flex items-center justify-center gap-2">
