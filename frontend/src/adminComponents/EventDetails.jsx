@@ -10,7 +10,16 @@ import Block from "./Block";
 
 dayjs.extend(advancedFormat);
 
-const EventDetails = ({ dateDetails, refetchData, fetchEvents, loading, canBook, canBlock, onBlock, pastRestricted }) => {
+const EventDetails = ({
+  dateDetails,
+  refetchData,
+  fetchEvents,
+  loading,
+  canBook,
+  canBlock,
+  onBlock,
+  pastRestricted,
+}) => {
   let {
     events = [],
     blocks = [],
@@ -40,7 +49,9 @@ const EventDetails = ({ dateDetails, refetchData, fetchEvents, loading, canBook,
       ...restrictedColors,
       text: "Holding stage for events not available for any halls on this date. Only authorized users can make changes.",
     };
-    const availability = message.text.replace(/^Booking Available\s*:\s*/i, "").replace(/\.$/, "");
+    const availability = message.text
+      .replace(/^Booking Available\s*:\s*/i, "")
+      .replace(/\.$/, "");
     message = {
       ...message,
       ...restrictedColors,
@@ -65,7 +76,9 @@ const EventDetails = ({ dateDetails, refetchData, fetchEvents, loading, canBook,
     };
   }, []);
 
-  useEffect(() => { setShowHoldings(false); }, [formatted_date, loading]);
+  useEffect(() => {
+    setShowHoldings(false);
+  }, [formatted_date, loading]);
 
   return (
     <div className="w-full min-w-0 lg:w-4/12 flex flex-col gap-3 relative">
@@ -158,7 +171,9 @@ const EventDetails = ({ dateDetails, refetchData, fetchEvents, loading, canBook,
                   className="mt-auto flex flex-col relative"
                   ref={holdBoxRef}
                 >
-                  <button type="button" aria-expanded={showHoldings}
+                  <button
+                    type="button"
+                    aria-expanded={showHoldings}
                     className="flex items-center gap-1
             text-blue-900 bg-blue-100 hover:bg-blue-200 transition-colors self-end font-medium cursor-pointer p-2"
                     onClick={() => setShowHoldings(!showHoldings)}
@@ -195,7 +210,7 @@ const EventDetails = ({ dateDetails, refetchData, fetchEvents, loading, canBook,
                   )}
                 </div>
               )}
-              {(
+              {
                 <div
                   className="p-4"
                   style={{
@@ -205,32 +220,44 @@ const EventDetails = ({ dateDetails, refetchData, fetchEvents, loading, canBook,
                 >
                   {block_message.text}{" "}
                   {canBlock && (
-                    <button type="button" className="underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" disabled={pastRestricted} title={pastRestricted ? pastDateMessage : undefined} onClick={onBlock}>
+                    <button
+                      type="button"
+                      className="underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                      disabled={pastRestricted}
+                      title={pastRestricted ? pastDateMessage : undefined}
+                      onClick={onBlock}
+                    >
                       Block an event
                     </button>
                   )}
                 </div>
-              )}
+              }
               <div
                 className="p-4"
                 style={{ color: message.color, backgroundColor: message.bg }}
               >
                 {message.text}{" "}
               </div>
-              {canBook && (pastRestricted ? <button disabled className="w-full py-2.5 bg-green-900 text-white opacity-50 cursor-not-allowed">Add Event</button> :
-                <Link
-                  to={`/admin/events/event-management?date=${date.format("YYYY-MM-DD")}`}
-                  className="w-full py-2.5 px-3 bg-green-900 text-white text-[.9rem] font-medium text-center hover:bg-green-800 transition-colors cursor-pointer"
-                >
-                  Add Event
-                </Link>
-              )}
-
+              {canBook &&
+                (pastRestricted ? (
+                  <button
+                    disabled
+                    className="w-full py-2.5 bg-green-900 text-white opacity-50 cursor-not-allowed"
+                  >
+                    Add Event
+                  </button>
+                ) : (
+                  <Link
+                    to={`/admin/events/event-management?date=${date.format("YYYY-MM-DD")}`}
+                    className="w-full py-2.5 px-3 bg-green-900 text-white text-[.9rem] font-medium text-center hover:bg-green-800 transition-colors cursor-pointer"
+                  >
+                    Add Event
+                  </Link>
+                ))}
             </div>{" "}
           </>
         )}
       </div>
-
     </div>
   );
 };

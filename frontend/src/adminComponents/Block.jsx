@@ -18,9 +18,11 @@ const Block = ({
   fetchEvents,
   close,
 }) => {
-
   const { user } = useContext(AuthContext);
-  const restricted = staffPastDate(user?.role, new Date(+new Date(start) + 330 * 60000).toISOString().slice(0, 10));
+  const restricted = staffPastDate(
+    user?.role,
+    new Date(+new Date(start) + 330 * 60000).toISOString().slice(0, 10),
+  );
   const [loading, setLoading] = useState(false);
   const submitting = useRef(false);
   const deleteBlock = async () => {
@@ -32,7 +34,7 @@ const Block = ({
         method: "DELETE",
         credentials: "include",
       });
-      
+
       toast.success(data.message);
       fetchEvents();
       refetch();
@@ -58,8 +60,22 @@ const Block = ({
           to <span className="font-medium">{dayjs(end).format("hh:mm a")}</span>
           . Proceed only after verification.
         </div>
-        <button type="button" aria-label="Delete block" disabled={loading || restricted} title={restricted ? pastDateMessage : undefined} onClick={deleteBlock} className="shrink-0 p-2 disabled:opacity-60 disabled:cursor-not-allowed">
-          {loading ? <Spinner className="w-5 h-5 animate-spin" /> : <Trash className="w-5 h-5 hover:text-red-700 cursor-pointer" weight="regular" />}
+        <button
+          type="button"
+          aria-label="Delete block"
+          disabled={loading || restricted}
+          title={restricted ? pastDateMessage : undefined}
+          onClick={deleteBlock}
+          className="shrink-0 p-2 disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          {loading ? (
+            <Spinner className="w-5 h-5 animate-spin" />
+          ) : (
+            <Trash
+              className="w-5 h-5 hover:text-red-700 cursor-pointer"
+              weight="regular"
+            />
+          )}
         </button>
       </div>
       <div className="normal-case">
