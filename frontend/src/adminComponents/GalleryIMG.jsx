@@ -14,7 +14,7 @@ const GalleryIMG = ({ folderID, img, refetch }) => {
       `/api/gallery-folders/${folderID}/images/${img._id}`,
       { method: "DELETE", credentials: "include" },
     );
-      
+
     await refetch();
     return { message: data.message || "Image deleted" };
   };
@@ -35,11 +35,16 @@ const GalleryIMG = ({ folderID, img, refetch }) => {
           <X className="w-5 h-5" />
         </button>
       </div>
-      {modal && createPortal(
-        <div className="fixed inset-0 z-100 bg-black/50 flex items-center justify-center">
-          <GalleryImageDeleteModal deleteImage={deleteImage} cancel={() => setModal(false)} />
-        </div>, document.getElementById("modal--gallery")
-      )}
+      {modal &&
+        createPortal(
+          <div className="fixed inset-0 z-100 bg-black/50 flex items-center justify-center">
+            <GalleryImageDeleteModal
+              deleteImage={deleteImage}
+              cancel={() => setModal(false)}
+            />
+          </div>,
+          document.getElementById("modal--gallery"),
+        )}
     </>
   );
 };

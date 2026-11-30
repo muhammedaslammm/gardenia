@@ -35,7 +35,10 @@ const Events = () => {
   } = useEvents();
 
   const { user } = useContext(AuthContext);
-  const pastRestricted = staffPastDate(user?.role, selectedDate.format("YYYY-MM-DD"));
+  const pastRestricted = staffPastDate(
+    user?.role,
+    selectedDate.format("YYYY-MM-DD"),
+  );
   const [blockModal, setBlockModal] = useState(false);
   const ready =
     !detailsLoading && dateDetails.date?.isSame(selectedDate, "day");
@@ -85,19 +88,30 @@ const Events = () => {
             <button
               type="button"
               className="border border-neutral-300 bg-white px-3 py-2 text-sm text-blue-900 hover:bg-blue-50 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-              disabled={pastRestricted} title={pastRestricted ? pastDateMessage : undefined} onClick={() => setBlockModal(true)}
+              disabled={pastRestricted}
+              title={pastRestricted ? pastDateMessage : undefined}
+              onClick={() => setBlockModal(true)}
             >
               Block Event
             </button>
           )}
-          {canBook && (pastRestricted ? <button disabled title={pastDateMessage} className="bg-green-900 text-white px-3 py-2 text-sm opacity-50 cursor-not-allowed">Add Event</button> :
-            <Link
-              className="bg-green-900 text-white px-3 py-2 text-sm font-medium hover:bg-green-800"
-              to={`/admin/events/event-management?date=${selectedDate.format("YYYY-MM-DD")}`}
-            >
-              Add Event
-            </Link>
-          )}
+          {canBook &&
+            (pastRestricted ? (
+              <button
+                disabled
+                title={pastDateMessage}
+                className="bg-green-900 text-white px-3 py-2 text-sm opacity-50 cursor-not-allowed"
+              >
+                Add Event
+              </button>
+            ) : (
+              <Link
+                className="bg-green-900 text-white px-3 py-2 text-sm font-medium hover:bg-green-800"
+                to={`/admin/events/event-management?date=${selectedDate.format("YYYY-MM-DD")}`}
+              >
+                Add Event
+              </Link>
+            ))}
         </div>
       </div>
       <div className="flex flex-col lg:flex-row gap-4">
@@ -174,7 +188,8 @@ const Events = () => {
           onBlock={() => !pastRestricted && setBlockModal(true)}
         />
       </div>
-      {blockModal && !pastRestricted &&
+      {blockModal &&
+        !pastRestricted &&
         createPortal(
           <div className="fixed inset-0 bg-black/30 flex justify-center items-center z-100">
             <BlockModal

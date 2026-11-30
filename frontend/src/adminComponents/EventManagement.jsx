@@ -82,14 +82,17 @@ const EventManagement = () => {
               {message.text}
             </div>
           )}
-
         </div>
       )}
 
-      {pastRestricted && <p className="text-sm text-neutral-600">{pastDateMessage}</p>}
+      {pastRestricted && (
+        <p className="text-sm text-neutral-600">{pastDateMessage}</p>
+      )}
       <form
         className="flex flex-col gap-12 my-6"
-        onSubmit={handleSubmit((values) => { if (!pastRestricted) return submitEvent(values); })}
+        onSubmit={handleSubmit((values) => {
+          if (!pastRestricted) return submitEvent(values);
+        })}
       >
         <GeneralData
           stage_stat={stage_stat}
@@ -111,7 +114,8 @@ const EventManagement = () => {
         <button
           className="disabled:opacity-50 disabled:cursor-not-allowed w-1/6 self-end py-2 px-2 bg-green-800 text-white font-medium cursor-pointer "
           type="submit"
-          disabled={stat === "loading" || pastRestricted} title={pastRestricted ? pastDateMessage : undefined}
+          disabled={stat === "loading" || pastRestricted}
+          title={pastRestricted ? pastDateMessage : undefined}
         >
           {stat === "loading" ? (
             <div className="flex items-center justify-center gap-2">
