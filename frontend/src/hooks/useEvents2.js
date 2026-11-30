@@ -6,7 +6,6 @@ import { useForm } from "react-hook-form";
 import { apiRequest, ApiError } from "../utils/api";
 
 const istTime = value => new Date(new Date(value).getTime() + 330 * 60000).toISOString().slice(11, 16);
-const formatIST = value => new Date(value).toLocaleTimeString("en-IN", {timeZone:"Asia/Kolkata", hour:"numeric", minute:"2-digit", hour12:true});
 const istTimestamp = (date, time) => `${date}T${time}:00+05:30`;
 
 const useEvents2 = (eventId = null) => {
@@ -44,6 +43,39 @@ const useEvents2 = (eventId = null) => {
   const [crossedMidnight, setCrossedMidnight] = useState(null);
   const [stat, setStat] = useState("idle");
   const submitting = useRef(false);
+  const [confirmation, setConfirmation] = useState(null);
+  const pending = useRef(null);
+
+  const cancelConfirmation = () => {
+    if (submitting.current) return;
+    pending.current = null;
+    setConfirmation(null);
+  };
+
+  const confirmBooking = async () => {
+    if (submitting.current || !pending.current) return;
+    const request = pending.current;
+    submitting.current = true;
+    setStat("loading");
+    setConfirmation(previous => ({ ...previous, error: "" }));
+    try {
+      const result = await apiRequest(request.path, {
+        method: request.method,
+        body: { ...request.body, confirm_block_removal: true },
+      });
+      pending.current = null;
+      setConfirmation(null);
+      toast.success(result.message);
+      navigate(eventId ? `/admin/events/${eventId}` : "/admin/events");
+    } catch (error) {
+      // Require a fresh availability check after a failed write; do not retry blindly.
+      pending.current = null;
+      setConfirmation(previous => ({ ...previous, error: error.message || "Failed to save the event." }));
+    } finally {
+      submitting.current = false;
+      setStat("idle");
+    }
+  };
 
   const navigate = useNavigate();
 
@@ -89,8 +121,9 @@ const useEvents2 = (eventId = null) => {
   }, []);
 
   const submitEvent = async (values) => {
-    if (submitting.current) return;
+    if (submitting.current || pending.current || confirmation) return;
     submitting.current = true;
+    values = { ...values };
     let toastId;
     let retryUpdateData = null;
 
@@ -188,47 +221,14 @@ const useEvents2 = (eventId = null) => {
           error.status === 409 &&
           error.data?.code === "BLOCK_REMOVAL_CONFIRMATION_REQUIRED"
         ) {
-          const blockLines = (error.data.blocksToRemove || []).map((block) => {
-            const hall = (block.stage || "").replaceAll("_", " ");
-            const start = formatIST(block.start_time);
-            const end = formatIST(block.end_time);
-            return `• ${hall}: ${block.requester_name || "Unnamed requester"} (${start} - ${end})`;
-          });
-          const confirmationMessage = [
-            error.message,
-            "",
-            ...blockLines,
-            "",
-            "The block(s) listed above will be permanently deleted if you continue.",
-          ].join("\n");
-
-          if (!window.confirm(confirmationMessage)) {
-            if (toastId) toast.dismiss(toastId);
-            return;
-          }
-
-          try {
-            const result = eventId
-              ? await apiRequest(`/api/events/${eventId}?date=${date}`, {
-                  method: "PATCH",
-                  body: { ...retryUpdateData, confirm_block_removal: true },
-                })
-              : await apiRequest("/api/events", {
-                  method: "POST",
-                  body: { ...values, confirm_block_removal: true },
-                });
-            toast.success(result.message, { id: toastId });
-            navigate(eventId ? `/admin/events/${eventId}` : "/admin/events");
-            return;
-          } catch (confirmationError) {
-            toast.error(
-              confirmationError.message || "Booking creation failed.",
-              {
-                id: toastId,
-              },
-            );
-            return;
-          }
+          if (toastId) toast.dismiss(toastId);
+          pending.current = {
+            path: eventId ? `/api/events/${eventId}?date=${date}` : "/api/events",
+            method: eventId ? "PATCH" : "POST",
+            body: { ...(eventId ? retryUpdateData : values) },
+          };
+          setConfirmation({ blocks: error.data.blocksToRemove || [], error: "" });
+          return;
         }
 
         if (!eventId && error.status === 409 && /booking number already taken/i.test(error.message)) {
@@ -279,6 +279,9 @@ const useEvents2 = (eventId = null) => {
     submitEvent,
     stat,
     crossedMidnight,
+    confirmation,
+    confirmBooking,
+    cancelConfirmation,
   };
 };
 

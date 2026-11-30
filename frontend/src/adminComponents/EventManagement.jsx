@@ -4,6 +4,7 @@ import { CaretRight, Spinner } from "phosphor-react";
 import GeneralData from "./form/GeneralData";
 import ContactInfo from "./form/ContactInfo";
 import PaymentInfo from "./form/PaymentInfo";
+import BlockRemovalModal from "./modals/BlockRemovalModal";
 
 import useEvents2 from "../hooks/useEvents2";
 import dayjs from "dayjs";
@@ -28,6 +29,9 @@ const EventManagement = () => {
     errors,
     stat,
     crossedMidnight,
+    confirmation,
+    confirmBooking,
+    cancelConfirmation,
   } = useEvents2(eventId);
 
   const pastRestricted = staffPastDate(user?.role, searchParams.get("date"));
@@ -150,6 +154,15 @@ const EventManagement = () => {
         </button>
         </div>
       </form>
+      {confirmation && (
+        <BlockRemovalModal
+          blocks={confirmation.blocks}
+          error={confirmation.error}
+          loading={stat === "loading"}
+          onCancel={cancelConfirmation}
+          onConfirm={confirmBooking}
+        />
+      )}
     </main>
   );
 };
