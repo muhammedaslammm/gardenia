@@ -630,9 +630,13 @@ export const cancelEvent = async (req, res) => {
 };
 
 export const getEventCancelData = async (req, res) => {
-  const cancel_data = await CancelEventModel.findOne({ eventId: req.params.id })
-    .select("refundAmount reasonNote createdAt cancelledBy");
-  if (!cancel_data) return res.status(404).json({ message: "Requested cancelled event data not found" });
+  const cancel_data = await CancelEventModel.findOne({
+    eventId: req.params.id,
+  }).select("refundAmount reasonNote createdAt cancelledBy");
+  if (!cancel_data)
+    return res
+      .status(404)
+      .json({ message: "Requested cancelled event data not found" });
   return res.json({ data: cancel_data });
 };
 
@@ -714,7 +718,7 @@ export const getEventsExcel = async (req, res) => {
       start_time: dayjs(event.start_time).format("hh:mm a"),
       end_time: dayjs(event.end_time).format("hh:mm a"),
       booker_name: event.contact_details.booker_name,
-      phone_number: `${event.contact_details.phone_number_1}, ${event.contact_details.phone_number_2}`,
+      phone_number: `${event.contact_details.phone_number_1}, ${event.contact_details.phone_number_2 || "-"}`,
       address: event.contact_details.address,
       hall: event.stage
         .split("_")
@@ -731,13 +735,11 @@ export const getEventsExcel = async (req, res) => {
         return total;
       }, 0),
       balance_amount: event.payment.remaining_amount ?? "Not finalized",
-      event_status: event.reScheduled
-        ? "Rescheduled"
-        : event.cancelled
-          ? "Cancelled"
-          : new Date() > event.end_time
-            ? "Completed"
-            : "Pending",
+      event_status: event.cancelled
+        ? "Cancelled"
+        : new Date(event.end_time) < new Date()
+          ? "Completed"
+          : "Booked",
     });
   });
 
