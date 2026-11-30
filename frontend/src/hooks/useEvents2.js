@@ -5,9 +5,14 @@ import dayjs from "dayjs";
 import { useForm } from "react-hook-form";
 import { apiRequest, ApiError } from "../utils/api";
 
+const istTime = value => new Date(new Date(value).getTime() + 330 * 60000).toISOString().slice(11, 16);
+const formatIST = value => new Date(value).toLocaleTimeString("en-IN", {timeZone:"Asia/Kolkata", hour:"numeric", minute:"2-digit", hour12:true});
+const istTimestamp = (date, time) => `${date}T${time}:00+05:30`;
+
 const useEvents2 = (eventId = null) => {
   const {
     register,
+    control,
     handleSubmit,
     reset,
     watch,
@@ -63,10 +68,8 @@ const useEvents2 = (eventId = null) => {
 
         setCrossedMidnight(false);
 
-        result.event.start_time = dayjs(result.event.start_time).format(
-          "HH:mm",
-        );
-        result.event.end_time = dayjs(result.event.end_time).format("HH:mm");
+        result.event.start_time = istTime(result.event.start_time);
+        result.event.end_time = istTime(result.event.end_time);
 
         reset({
           ...result.event,
@@ -121,15 +124,9 @@ const useEvents2 = (eventId = null) => {
           return;
         }
 
-        values.start_time = dayjs(
-          `${date} ${values.start_time}`,
-          "YYYY-MM-DD HH:mm",
-        ).format();
+        values.start_time = istTimestamp(date, values.start_time);
 
-        values.end_time = dayjs(
-          `${date} ${values.end_time}`,
-          "YYYY-MM-DD HH:mm",
-        ).format();
+        values.end_time = istTimestamp(date, values.end_time);
 
         values.date = date;
 
@@ -156,10 +153,7 @@ const useEvents2 = (eventId = null) => {
           hasChanges = true;
 
           if (key === "start_time" || key === "end_time") {
-            updateData[key] = dayjs(
-              `${date} ${values[key]}`,
-              "YYYY-MM-DD HH:mm",
-            ).format();
+            updateData[key] = istTimestamp(date, values[key]);
           } else {
             updateData[key] = values[key];
           }
@@ -196,8 +190,8 @@ const useEvents2 = (eventId = null) => {
         ) {
           const blockLines = (error.data.blocksToRemove || []).map((block) => {
             const hall = (block.stage || "").replaceAll("_", " ");
-            const start = dayjs(block.start_time).format("h:mm A");
-            const end = dayjs(block.end_time).format("h:mm A");
+            const start = formatIST(block.start_time);
+            const end = formatIST(block.end_time);
             return `• ${hall}: ${block.requester_name || "Unnamed requester"} (${start} - ${end})`;
           });
           const confirmationMessage = [
@@ -278,6 +272,7 @@ const useEvents2 = (eventId = null) => {
   return {
     dateInfo,
     register,
+    control,
     watch,
     handleSubmit,
     errors,
