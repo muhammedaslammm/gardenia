@@ -5,7 +5,6 @@ import dayjs from "dayjs";
 import ModalLabel from "./ModalLabel";
 import { toast } from "sonner";
 import { useState, useRef } from "react";
-import ButtonLoading from "./ButtonLoading";
 
 const BlockModal = ({ setModal, dateDetails, fetchEvents, refetch }) => {
   const [loading, setLoading] = useState(false);
@@ -16,7 +15,7 @@ const BlockModal = ({ setModal, dateDetails, fetchEvents, refetch }) => {
     handleSubmit,
     watch,
     formState: { errors },
-  } = useForm();
+  } = useForm({ defaultValues: { stage: "" } });
 
   date = dayjs(date).format("YYYY-MM-DD");
   let start_time = watch("start_time");
@@ -53,28 +52,30 @@ const BlockModal = ({ setModal, dateDetails, fetchEvents, refetch }) => {
   };
 
   return (
-    <div className="relative w-[40rem] bg-white space-y-4 mb-[2rem] p-4 font--inter-tight">
+    <div className="w-[40rem] max-w-[95vw] max-h-[90vh] overflow-y-auto bg-white py-4 px-6 mb-[2rem] font--inter-tight">
       <div className="flex justify-between items-center">
         <div className="font--dm-serif-display font-medium text-[1.6rem]">
           Block day for an Event
         </div>
-        <div onClick={() => { if (!submitting.current) setModal(false); }} className="cursor-pointer">
+        <button type="button" aria-label="Close" disabled={loading} onClick={() => { if (!submitting.current) setModal(false); }} className="cursor-pointer">
           <X className="w-[1.3rem] h-[1.3rem] text-red-700" weight="bold" />
-        </div>
+        </button>
       </div>
-      <div className="space-y-2">
+      <div className="space-y-6">
+        <p>Reserve a time slot for a potential event on {dayjs(date).format("DD MMMM YYYY")}.</p>
         <form
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-6"
           onSubmit={handleSubmit(formSubmit)}
         >
-          <div className="flex items-center gap-4">
+          <fieldset disabled={loading} className="min-w-0 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="w-full space-y-1">
               <ModalLabel title="Stage" error={errors.stage} />
               <select
-                className="a--input cursor-pointer"
+                className="modal--input cursor-pointer"
                 {...register("stage", { required: true })}
               >
-                <option value="" disabled selected>
+                <option value="" disabled>
                   Select Stage
                 </option>
                 <option value="main_hall" disabled={dateDetails.mainhall_block_stat === 0}>Main Hall</option>
@@ -88,17 +89,17 @@ const BlockModal = ({ setModal, dateDetails, fetchEvents, refetch }) => {
               />
               <input
                 type="text"
-                className="a--input"
+                className="modal--input"
                 {...register("requester_name", { required: true })}
               />
             </div>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="w-full space-y-1">
               <ModalLabel title="Start Time" error={errors.start_time} />
               <input
                 type="time"
-                className="a--input"
+                className="modal--input"
                 {...register("start_time", { required: true })}
               />
             </div>
@@ -106,7 +107,7 @@ const BlockModal = ({ setModal, dateDetails, fetchEvents, refetch }) => {
               <ModalLabel title="End Time" error={errors.end_time} />
               <input
                 type="time"
-                className="a--input"
+                className="modal--input"
                 {...register("end_time", {
                   required: true,
                   validate: (v) => !start_time || v > start_time,
@@ -114,7 +115,7 @@ const BlockModal = ({ setModal, dateDetails, fetchEvents, refetch }) => {
               />
             </div>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="w-full space-y-1">
               <ModalLabel
                 title="Phone Number 1"
@@ -122,7 +123,7 @@ const BlockModal = ({ setModal, dateDetails, fetchEvents, refetch }) => {
               />
               <input
                 type="tel"
-                className="a--input"
+                className="modal--input"
                 {...register("phone_number_1", {
                   required: true,
                   pattern: { value: /^[0-9]{10}$/ },
@@ -136,7 +137,7 @@ const BlockModal = ({ setModal, dateDetails, fetchEvents, refetch }) => {
               />
               <input
                 type="tel"
-                className="a--input"
+                className="modal--input"
                 {...register("phone_number_2", {
                   validate: (v) =>
                     !v || /^[0-9]{10}$/.test(v) || "Must have 10 digits",
@@ -145,15 +146,13 @@ const BlockModal = ({ setModal, dateDetails, fetchEvents, refetch }) => {
             </div>
           </div>
 
-          <button
-            className={`a--input bg-black text-white mt-4 ${
-              loading ? "cursor-not-allowed hover:opacity-80" : "cursor-pointer"
-            } transition-colors`}
-            type="submit"
-            disabled={loading}
-          >
-            {loading ? <ButtonLoading /> : "Add Block"}
-          </button>
+          </fieldset>
+          <div className="flex gap-3 mt-2">
+            <button type="button" disabled={loading} className="border border-neutral-400 px-4 py-2 cursor-pointer disabled:opacity-80" onClick={() => { if (!submitting.current) setModal(false); }}>Cancel</button>
+            <button type="submit" disabled={loading} className="flex-1 bg-green-900 text-white font-semibold py-2 hover:bg-green-800 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-80">
+              {loading ? <span className="flex justify-center items-center gap-2">Adding Block <Spinner className="animate-spin w-6 h-6" /></span> : "Add Block"}
+            </button>
+          </div>
         </form>
       </div>
     </div>

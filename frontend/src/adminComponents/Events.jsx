@@ -1,3 +1,7 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { createPortal } from "react-dom";
+import BlockModal from "./modals/BlockModal";
 import useEvents from "../hooks/useEvents";
 import { weekDays } from "../data/days.js";
 import { CalendarCheck, CaretRight, CaretLeft, Spinner } from "phosphor-react";
@@ -27,42 +31,79 @@ const Events = () => {
     fetchEvents,
   } = useEvents();
 
-  return (
-    <section className="">
-      <div className="flex flex-col lg:flex-row sm:gap-4">
-        <div className="w-full pb-6 sm:pb-0 lg:w-8/12 space-y-2 sm:space-y-2">
-          <div className="text-[.9rem]">Events</div>
+  const [blockModal, setBlockModal] = useState(false);
+  const ready =
+    !detailsLoading && dateDetails.date?.isSame(selectedDate, "day");
+  const canBook =
+    ready &&
+    (dateDetails.mainhall_stat !== 0 || dateDetails.minihall_stat !== 0);
+  const canBlock =
+    ready &&
+    selectedDate.isAfter(dayjs(), "day") &&
+    (dateDetails.mainhall_block_stat !== 0 ||
+      dateDetails.minihall_block_stat !== 0);
 
-          <div className="text-[1rem] flex items-end gap-4">
-            <div className="text-[.9rem] sm:text-[1.2rem] font-semibold">
-              {selectedDate.format("MMMM YYYY")}
-            </div>
-            <ExcelDownload />
+  return (
+    <section className="flex flex-col gap-4 font--inter-tight">
+      <h1>Events</h1>
+      {/* <div className="text-lg font-semibold">
+        {selectedDate.format("MMMM YYYY")}
+      </div> */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="w-full lg:w-[calc(66.666%-0.5rem)] flex flex-wrap items-center gap-2">
+          <Filter
+            selectedDate={selectedDate}
+            setselectedDate={setselectedDate}
+          />
+          <EventSearch />
+          <div className="flex gap-1 ml-auto">
+            <button
+              type="button"
+              aria-label="Previous month"
+              onClick={month.decrementMonth}
+              className="border border-neutral-300 bg-white p-2.5 hover:bg-green-50 cursor-pointer"
+            >
+              <CaretLeft size={18} />
+            </button>
+            <button
+              type="button"
+              aria-label="Next month"
+              onClick={month.incrementMonth}
+              className="border border-neutral-300 bg-white p-2.5 hover:bg-green-50 cursor-pointer"
+            >
+              <CaretRight size={18} />
+            </button>
           </div>
-          <div className="flex flex-row justify-between items-center">
-            <div className="flex items-start gap-2">
-              <Filter
-                selectedDate={selectedDate}
-                setselectedDate={setselectedDate}
-              />
-              <EventSearch />
-            </div>
-            <div className="flex gap-4">
-              <CaretLeft
-                className="w-4.5 sm:w-[1rem] h-4.5 sm:h-[1rem] cursor-pointer"
-                weight="bold"
-                onClick={month.decrementMonth}
-              />
-              <CaretRight
-                className="w-[1rem] h-[1rem] cursor-pointer"
-                weight="bold"
-                onClick={month.incrementMonth}
-              />
-            </div>
-          </div>
-          <div className="grid grid-cols-7 gap-[.1rem]">
+        </div>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <ExcelDownload />
+          {canBlock && (
+            <button
+              type="button"
+              className="border border-neutral-300 bg-white px-3 py-2 text-sm text-blue-900 hover:bg-blue-50 cursor-pointer"
+              onClick={() => setBlockModal(true)}
+            >
+              Block Event
+            </button>
+          )}
+          {canBook && (
+            <Link
+              className="bg-green-900 text-white px-3 py-2 text-sm font-medium hover:bg-green-800"
+              to={`/admin/events/event-management?date=${selectedDate.format("YYYY-MM-DD")}`}
+            >
+              Add Event
+            </Link>
+          )}
+        </div>
+      </div>
+      <div className="flex flex-col lg:flex-row gap-4">
+        <div className="w-full min-w-0 lg:w-8/12 space-y-3">
+          <div className="grid grid-cols-7 gap-px bg-neutral-200 border border-neutral-300">
             {weekDays.map((day) => (
-              <div className="text-[.65rem] sm:text-[.8rem] text-neutral-600 font-medium text-center py-[.2rem] bg-white border border-neutral-400">
+              <div
+                key={day}
+                className="text-xs sm:text-sm text-neutral-600 font-medium text-center py-2 bg-white"
+              >
                 {day}
               </div>
             ))}
@@ -70,19 +111,23 @@ const Events = () => {
               let isToday = d.date.isSame(dayjs(), "day");
               let isSelected = selectedDate.isSame(d.date, "day");
               let isCurrentMonth = d.date.month() === selectedDate.month();
-              let isPast = d.date.isBefore(dayjs(), "day");
+
               return (
-                <div
-                  className={`h-[3.5rem] sm:h-[5rem] border border-[#0f592e]/10  flex flex-col justify-between transition cursor-pointer p-1 ${
-                    !isCurrentMonth
-                      ? "opacity-80 bg-neutral-300"
-                      : isSelected
-                        ? "border border-gray-900 bg-green-900/20"
-                        : "bg-white border-neutral-400"
-                  }   hover:border-green-900 hover:bg-green-900/20`}
+                <button
+                  type="button"
+                  key={d.date.format("YYYY-MM-DD")}
+                  aria-pressed={isSelected}
+                  aria-label={`${d.date.format("DD MMMM YYYY")}, ${d.events} bookings, ${d.blocks} holdings, ${d.cancelled} cancellations`}
+                  className={`min-w-0 min-h-[5rem] sm:min-h-[5.5rem] flex flex-col justify-between text-left transition-colors cursor-pointer p-1 sm:p-1 ${
+                    isSelected
+                      ? "bg-green-100 outline -outline-offset-1 outline-green-900"
+                      : !isCurrentMonth
+                        ? "bg-neutral-100 text-neutral-500"
+                        : "bg-white"
+                  }   hover:bg-green-50 focus-visible:outline-2 focus-visible:outline-green-900`}
                   onClick={() => handleDate(d)}
                 >
-                  <div className="text-[.7rem] sm:text-[.8rem] font-medium flex gap-2 items-center justify-between space-y-1">
+                  <div className="text-xs sm:text-sm font-medium flex gap-1 items-center justify-between w-full">
                     <div>{d.date.date()}</div>
 
                     {isToday && (
@@ -93,23 +138,23 @@ const Events = () => {
                   {datesLoading ? (
                     <Spinner className="self-end animate-spin" />
                   ) : (
-                    <div className="space-y-1">
+                    <div className="space-y-1 w-full">
                       {d.events !== 0 && (
-                        <div className="text-[.75rem] text-green-800 bg-green-100 px-1 font-medium self-end">{`${d.events} Booking`}</div>
+                        <div className="text-[.75rem] break-words text-green-800 bg-green-100 px-1 font-medium self-end">{`${d.events} Booking`}</div>
                       )}
                       {d.blocks !== 0 && (
-                        <div className="text-[.75rem] text-blue-800 bg-blue-100 px-1 font-medium self-end">
+                        <div className="text-[.75rem] break-words text-blue-800 bg-blue-100 px-1 font-medium self-end">
                           {`${d.blocks} Holdings`}
                         </div>
                       )}
                       {d.cancelled !== 0 && (
-                        <div className="text-[.75rem] text-red-800 bg-red-100 px-1 font-medium self-end">
+                        <div className="text-[.75rem] break-words text-red-800 bg-red-100 px-1 font-medium self-end">
                           {`${d.cancelled} Cancellation`}
                         </div>
                       )}
                     </div>
                   )}
-                </div>
+                </button>
               );
             })}
           </div>
@@ -119,8 +164,23 @@ const Events = () => {
           refetchData={refetchData}
           fetchEvents={fetchEvents}
           loading={detailsLoading}
+          canBook={canBook}
+          canBlock={canBlock}
+          onBlock={() => setBlockModal(true)}
         />
       </div>
+      {blockModal &&
+        createPortal(
+          <div className="fixed inset-0 bg-black/30 flex justify-center items-center z-100">
+            <BlockModal
+              setModal={setBlockModal}
+              dateDetails={dateDetails}
+              fetchEvents={fetchEvents}
+              refetch={refetchData}
+            />
+          </div>,
+          document.getElementById("modal--event"),
+        )}
       {eventDelete.modal && (
         <CustomModal
           stat={eventDelete.modalButtonStat}

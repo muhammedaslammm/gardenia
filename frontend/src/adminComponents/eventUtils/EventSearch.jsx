@@ -39,16 +39,16 @@ const EventSearch = () => {
     return () => { active = false; clearTimeout(timer); controller.abort(); };
   }, [query]);
   return (
-    <div className="w-[25rem] relative" ref={containerRef}>
+    <div className="w-full sm:w-64 flex-1 min-w-[12rem] relative" ref={containerRef}>
       <input
-        type="text"
-        className="w-full border border-neutral-400 bg-white outline-none px-2 py-1 placeholder:!text-neutral-500"
+        type="search" aria-label="Search events"
+        className="w-full border border-neutral-300 bg-white outline-none p-2.5 text-sm focus:border-green-900"
         placeholder="Search events here"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
       {(results || loading || errorMessage) && (
-        <div className="absolute left-0 right-0 max-h-[20rem] overflow-y-scroll bg-white p-4 shadow-xl z-300">
+        <div className="absolute left-0 right-0 max-h-[20rem] overflow-y-auto bg-white p-3 border border-neutral-300 z-300">
           {loading ? (
             <Spinner className="animate-spin" />
           ) : errorMessage ? (
@@ -57,7 +57,7 @@ const EventSearch = () => {
             results.map((event) => (
               <Link
                 key={event._id}
-                className="flex justify-between text-[.9rem] py-2 border-b border-neutral-300 last:border-0 cursor-pointer hover:bg-neutral-100 transition-colors"
+                className="flex justify-between gap-2 text-sm p-2 border-b border-neutral-300 last:border-0 cursor-pointer hover:bg-neutral-100 transition-colors"
                 to={`/admin/events/${event._id}`}
               >
                 <div className="leading-[1.1rem]">

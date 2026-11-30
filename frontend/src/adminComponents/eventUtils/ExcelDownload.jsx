@@ -8,10 +8,10 @@ const ExcelDownload = () => {
   return (
     <div className="">
       <button
-        className="text-[.9rem] text-neutral-500 underline hover:text-green-800 transition-colors cursor-pointer flex items-center gap-1 "
+        className="text-sm border border-neutral-300 bg-white px-3 py-2 text-green-900 hover:bg-green-50 transition-colors cursor-pointer flex items-center gap-2 "
         onClick={() => setBox(true)}
       >
-        Generate Excel Sheet Report <ArrowSquareOut />
+        Generate Report <ArrowSquareOut />
       </button>
       {box &&
         createPortal(

@@ -4,15 +4,15 @@ const Filter = ({ selectedDate, setselectedDate }) => {
   let months = dayjs.months();
   let currentYear = selectedDate.year();
   let years = Array.from({ length: 10 }, (_, i) => currentYear - 5 + i);
-  console.log("current yeareeeeeee:", currentYear);
+
   return (
     <div className="flex gap-2">
       <select
-        value={selectedDate.month()}
+        aria-label="Month" value={selectedDate.month()}
         onChange={(e) =>
           setselectedDate((p) => p.month(Number(e.target.value)))
         }
-        className="py-1 px-2 bg-white outline-none border border-neutral-400"
+        className="p-2.5 text-sm bg-white outline-none border border-neutral-300 focus:border-green-900 cursor-pointer"
       >
         {months.map((m, i) => (
           <option value={i} key={m}>
@@ -21,8 +21,8 @@ const Filter = ({ selectedDate, setselectedDate }) => {
         ))}
       </select>
       <select
-        value={selectedDate.year()}
-        className="py-1 px-2 bg-white outline-none border border-neutral-400"
+        aria-label="Year" value={selectedDate.year()}
+        className="p-2.5 text-sm bg-white outline-none border border-neutral-300 focus:border-green-900 cursor-pointer"
         onChange={(e) => setselectedDate((p) => p.year(Number(e.target.value)))}
       >
         {years.map((y) => (
