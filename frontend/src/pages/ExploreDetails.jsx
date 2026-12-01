@@ -1,6 +1,24 @@
+import { useState } from "react";
+import { Image } from "phosphor-react";
 import { Link, useParams } from "react-router-dom";
 import explore from "../data/explore";
 import TermsBanner from "../components/TermsBanner.jsx";
+
+const DetailImage = ({ src, alt, className, banner = false }) => {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) return (
+    <div className={`${className} flex flex-col items-center justify-center gap-2 border border-[#d6dfd5] bg-[#f5f7f4] text-[#526655] font--inter-tight`}>
+      <Image aria-hidden="true" weight="light" className={banner ? "w-12 h-12 text-[#738575]" : "w-9 h-9 text-[#738575]"} />
+      <span className="text-sm sm:text-base">Image not available</span>
+    </div>
+  );
+  return (
+    <div className={`${className} relative`}>
+      <img src={src} alt={alt} onError={() => setFailed(true)} className="w-full h-full object-cover object-bottom" />
+      {banner && <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent z-10 pointer-events-none" />}
+    </div>
+  );
+};
 
 const ExploreDetails = () => {
   const { slug } = useParams();
@@ -21,7 +39,7 @@ const ExploreDetails = () => {
     features,
   } = facility;
   const name = detailsName || cardName;
-  const gallery = Object.values(images || {}).filter(Boolean);
+  const gallery = [images?.image1, images?.image2, images?.image3];
   return (
     <main className="min-h-screen pt-[4rem] md:pt-[3.5rem] lg:pt-[6.5rem] w-[90%] xl:w-[85%] mx-auto space-y-8">
       <div className="space-y-4 md:space-y-8">
@@ -36,16 +54,7 @@ const ExploreDetails = () => {
             {short_description}
           </p>
         </div>
-        {inner_image && <div className="relative h-[17rem] sm:h-[20rem] md:h-[28rem] mx-auto rounded-[1.5rem]">
-          <img
-            src={inner_image}
-            alt={name}
-            width={600}
-            height={400}
-            className="w-full h-full rounded-[.0rem] md:rounded-[.0rem] object-bottom object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent z-10"></div>
-        </div>}
+        <DetailImage key={`${slug}-banner-${inner_image}`} src={inner_image} alt={name} banner className="w-full h-[17rem] sm:h-[20rem] md:h-[28rem] mx-auto" />
       </div>
       <div className="my-[3rem] flex flex-col md:flex-row justify-between space-y-4">
         <div className="w-2/12 text-[1.1rem] xl:text-[1.4rem] text-[#0f592e] font-semibold leading-[1.5rem] md:leading-[1.6rem] font-marriweather uppercase">
@@ -73,16 +82,14 @@ const ExploreDetails = () => {
           ))}
         </div>
       </div>
-      {gallery.length > 0 && (
-        <div className="my-[3rem] flex flex-col md:flex-row justify-between space-y-4">
+      <div className="my-[3rem] flex flex-col md:flex-row justify-between space-y-4">
           <div className="w-2/12 text-[1.1rem] xl:text-[1.4rem] text-[#0f592e] font-semibold font-marriweather uppercase">Images</div>
           <div className="w-full md:w-9/12 grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-5">
             {gallery.map((image, index) => (
-              <img key={index} src={image} alt={`${name} image ${index + 1}`} className={`h-[15rem] sm:h-[18rem] md:h-[20rem] w-full object-cover object-bottom ${index === gallery.length - 1 && gallery.length % 2 === 1 ? "lg:col-span-2" : ""}`} />
+              <DetailImage key={`${slug}-${index}-${image}`} src={image} alt={`${name} image ${index + 1}`} className={`h-[15rem] sm:h-[18rem] md:h-[20rem] w-full ${index === 2 ? "lg:col-span-2" : ""}`} />
             ))}
           </div>
         </div>
-      )}
       <TermsBanner />
     </main>
   );
