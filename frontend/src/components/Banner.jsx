@@ -43,12 +43,12 @@ const Banner = ({ func }) => {
           />
         </picture>
 
-        <div className="absolute bottom-[5rem] sm:bottom-[5rem] md:bottom-[8rem] lg:bottom-[9rem] xl:bottom-[30%] left-[50%] w-full max-w-[90rem] sm:max-w-[40rem] md:max-w-[45rem] xl:max-w-[90rem] -translate-x-[50%] text-white sm:flex flex-col gap-3 xl:gap-5 z-20 items-center justify-center ">
+        <div className="absolute bottom-[5rem] sm:bottom-[5rem] md:bottom-[6rem] lg:bottom-[6rem] xl:bottom-[30%] left-[50%] w-full max-w-[90rem] sm:max-w-[40rem] md:max-w-[45rem] xl:max-w-[90rem] -translate-x-[50%] text-white sm:flex flex-col gap-3 xl:gap-5 z-20 items-center justify-center ">
           <h1 className="text-[2rem] leading-[2.8rem] font--dm-serif-display text-center sm:hidden">
             Space & Memories
           </h1>
           <h1
-            className="hidden sm:block sm:text-[3.6rem] md:text-[4.5rem] lg:text-[4.5rem] xl:text-[6rem] xl:max-w-[90rem] font-semibold uppercase leading-[2.4rem] sm:leading-[3rem] md:leading-[4.3rem] lg:leading-[4.2rem] xl:leading-[5.5rem] sm:text-center"
+            className="hidden sm:block sm:text-[3.6rem] md:text-[4.5rem] lg:text-[5rem] xl:text-[6rem] xl:max-w-[90rem] font-semibold uppercase leading-[2.4rem] sm:leading-[3rem] md:leading-[4.3rem] lg:leading-[4.2rem] xl:leading-[5.5rem] sm:text-center"
             style={{ fontFamily: "Playfair Display, serif" }}
           >
             the <span className="text-[#22a85a]">space</span> that speaks your{" "}
