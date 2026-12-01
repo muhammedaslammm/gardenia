@@ -173,20 +173,14 @@ export const userLogin = async (req, res) => {
 };
 
 export const getUsers = async (req, res) => {
-  let manageableRoles = [];
-
-  if (req.userRole === "owner") {
-    manageableRoles = ["supervisor", "staff"];
-  } else if (req.userRole === "supervisor") {
-    manageableRoles = ["staff"];
-  } else {
+  if (req.userRole !== "owner") {
     return res.status(403).json({
       message: "You are not authorized to view user management.",
     });
   }
 
   const users = await User.find({
-    role: { $in: manageableRoles },
+    role: { $in: ["supervisor", "staff"] },
     deleted: { $ne: true },
   })
     .select("-password")
@@ -237,9 +231,8 @@ export const handleBlock = async (req, res) => {
 
   // Check management permissions using the actual target role
   const canManage =
-    (req.userRole === "owner" &&
-      ["supervisor", "staff"].includes(targetUser.role)) ||
-    (req.userRole === "supervisor" && targetUser.role === "staff");
+    req.userRole === "owner" &&
+    ["supervisor", "staff"].includes(targetUser.role);
 
   if (!canManage) {
     return res.status(403).json({
@@ -284,9 +277,8 @@ export const deleteUser = async (req, res) => {
 
   // Check permissions using the actual target role
   const canManage =
-    (req.userRole === "owner" &&
-      ["supervisor", "staff"].includes(targetUser.role)) ||
-    (req.userRole === "supervisor" && targetUser.role === "staff");
+    req.userRole === "owner" &&
+    ["supervisor", "staff"].includes(targetUser.role);
 
   if (!canManage) {
     return res.status(403).json({

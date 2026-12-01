@@ -56,8 +56,6 @@ const StaffModal = ({ refetch, open }) => {
     switch (user?.role) {
       case "owner":
         return ["supervisor", "staff"];
-      case "supervisor":
-        return ["staff"];
       default:
         return [];
     }

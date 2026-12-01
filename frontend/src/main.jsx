@@ -73,7 +73,7 @@ const router = createBrowserRouter([
       { path: "gallery/:id", element: <GalleryImages /> },
       { path: "staffs", element: <Staffs /> },
       { path: "jobs", element: <Jobs /> },
-      { path: "booking-settings", element: <BookingSettings /> },
+      { path: "venue-buffers", element: <BookingSettings /> },
       { path: "account", element: <AccountSettings /> },
     ],
   },

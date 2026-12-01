@@ -29,6 +29,7 @@ router.get("/users/me", authenticate, myDetails);
 router.post(
   "/users/register",
   authenticate,
+  ownerOnly,
   bodyObject,
   validateUser,
   userRegistration,
@@ -36,7 +37,7 @@ router.post(
 router.post("/users/login", loginLimit, bodyObject, userLogin);
 router.post("/users/logout", userLogout);
 router.post("/users/client-enquiry", enquiryLimit, bodyObject, clientEnquiry);
-router.get("/users", authenticate, getUsers);
+router.get("/users", authenticate, ownerOnly, getUsers);
 router.get("/users/account", authenticate, ownerOnly, getAccount);
 router.patch(
   "/users/account",
@@ -54,7 +55,7 @@ router.patch(
   bodyObject,
   updatePassword,
 );
-router.patch("/users/:id", authenticate, bodyObject, handleBlock);
-router.delete("/users/:id", authenticate, deleteUser);
+router.patch("/users/:id", authenticate, ownerOnly, bodyObject, handleBlock);
+router.delete("/users/:id", authenticate, ownerOnly, deleteUser);
 
 export default router;

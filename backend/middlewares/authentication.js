@@ -74,17 +74,10 @@ const authenticate = async (req, res, next) => {
   next();
 };
 
-// Keeping the existing registration authorization temporarily.
-// We'll revise this when implementing role-based authorization.
+// Only owners may create supervisor or staff accounts.
 const validateUser = async (req, res, next) => {
   const { role } = req.body;
-  const userRole = req.userRole;
-
-  if (
-    userRole === "staff" ||
-    (userRole === "supervisor" && role !== "staff") ||
-    (userRole === "owner" && !["supervisor", "staff"].includes(role))
-  ) {
+  if (req.userRole !== "owner" || !["supervisor", "staff"].includes(role)) {
     return res.status(403).json({
       message: "You are not authorized to create this user.",
     });

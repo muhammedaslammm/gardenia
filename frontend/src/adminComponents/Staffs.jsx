@@ -1,10 +1,12 @@
 import { createPortal } from "react-dom";
 import useUsers from "../hooks/useUsers.js";
 import StaffBody from "./StaffBody.jsx";
-import { useState } from "react";
+import { useContext, useState } from "react";
+import { Navigate } from "react-router-dom";
+import { AuthContext } from "../contexts/AuthContext.jsx";
 import StaffModal from "./modals/StaffModal.jsx";
 
-const Staffs = () => {
+const StaffManagement = () => {
   const { users, refetch, loading, error } = useUsers();
   const [box, setBox] = useState(false);
 
@@ -35,6 +37,12 @@ const Staffs = () => {
         )}
     </main>
   );
+};
+
+const Staffs = () => {
+  const { user } = useContext(AuthContext);
+  if (user?.role !== "owner") return <Navigate to="/admin/events" replace />;
+  return <StaffManagement />;
 };
 
 export default Staffs;

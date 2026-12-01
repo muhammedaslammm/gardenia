@@ -31,7 +31,7 @@ export default function BookingSettings() {
   const [attempt, setAttempt] = useState(0);
   const [modal, setModal] = useState(null);
   useEffect(() => {
-    if (user?.role === "staff") return;
+    if (user?.role !== "owner") return;
     const controller = new AbortController();
     setLoading(true);
     setError("");
@@ -48,7 +48,7 @@ export default function BookingSettings() {
       });
     return () => controller.abort();
   }, [attempt, user?.role]);
-  if (user?.role === "staff") return <Navigate to="/admin/events" replace />;
+  if (user?.role !== "owner") return <Navigate to="/admin/events" replace />;
   return (
     <main className="flex flex-col gap-4 font--inter-tight">
       <h1>Booking Settings</h1>
