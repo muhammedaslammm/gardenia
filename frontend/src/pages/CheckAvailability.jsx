@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { toast, Toaster } from "sonner";
 import { apiRequest } from "../utils/api";
 import {
   CalendarClock,
@@ -6,6 +7,7 @@ import {
   CircleAlert,
   LoaderCircle,
   Info,
+  Send,
 } from "lucide-react";
 
 const venues = { main_hall: "Main Hall", mini_hall: "Mini Hall" };
@@ -120,6 +122,9 @@ export default function CheckAvailability() {
         },
       });
       setSent(true);
+      toast.success("Enquiry submitted successfully.", {
+        description: "Our team will contact you to discuss your event.",
+      });
       form.reset();
     } catch (err) {
       setSubmitError(
@@ -130,6 +135,13 @@ export default function CheckAvailability() {
       setBusy("");
     }
   };
+  const EnquiryIcon = submitError
+    ? CircleAlert
+    : sent
+      ? CheckCircle
+      : result
+        ? CalendarClock
+        : Info;
   const status = result?.status;
   const Icon =
     error || status === "unavailable"
@@ -147,6 +159,7 @@ export default function CheckAvailability() {
           : "Available";
   return (
     <section className="bg-[#fefefe] px-4 pt-18 sm:pt-[5.5rem] lg:pt-[6rem] pb-10 md:pb-14 font--inter-tight min-h-dvh">
+      <Toaster position="top-center" richColors />
       <div className="max-w-5xl mx-auto flex flex-col gap-6 md:gap-8">
         <header className="space-y-3 text-center">
           <h1 className="font--dm-serif-display text-2xl md:text-3xl text-green-950">
@@ -331,32 +344,64 @@ export default function CheckAvailability() {
             </fieldset>
             <div
               aria-live="polite"
-              className={`text-sm min-h-16 md:h-16 break-words ${submitError ? "text-red-800" : sent ? "text-green-900" : "text-neutral-600"}`}
+              className={`flex gap-3 rounded-md p-4 text-base items-start ${submitError ? "bg-red-50 text-red-900" : sent ? "bg-green-50 text-green-900" : "bg-neutral-100 text-neutral-600"}`}
             >
-              {submitError ? (
-                <p role="alert">{submitError}</p>
-              ) : sent ? (
-                <p>
-                  Enquiry submitted successfully. Our team will contact you.
-                </p>
-              ) : (
-                <p>
-                  {result
-                    ? `${venues[stage]} · ${date.split("-").reverse().join("/")}`
-                    : "Check availability to enable enquiry submission."}
-                </p>
-              )}
+              <EnquiryIcon size={20} className="shrink-0 mt-0.5" />
+              <div className="min-w-0 space-y-1 break-words">
+                {submitError ? (
+                  <div role="alert">
+                    <h3 className="font-semibold text-base md:text-lg">
+                      Submission Error
+                    </h3>
+                    <p className="font--marriweather text-sm md:text-base leading-relaxed">
+                      {submitError}
+                    </p>
+                  </div>
+                ) : sent ? (
+                  <>
+                    <h3 className="font-semibold text-base md:text-lg">
+                      Enquiry Submitted
+                    </h3>
+                    <p className="font--marriweather text-sm md:text-base leading-relaxed">
+                      Your enquiry has been submitted successfully. Our team
+                      will contact you.
+                    </p>
+                  </>
+                ) : result ? (
+                  <>
+                    <h3 className="font-semibold text-base md:text-lg">
+                      {venues[stage]}
+                    </h3>
+                    <p className="font--marriweather text-sm md:text-base leading-relaxed">
+                      Preferred date: {date.split("-").reverse().join("/")}
+                    </p>
+                  </>
+                ) : (
+                  <p className="font--marriweather text-sm md:text-base leading-relaxed">
+                    Check availability to enable enquiry submission.
+                  </p>
+                )}
+              </div>
             </div>
             <button
               type="submit"
               disabled={!!busy || !result || sent}
               className={`${primary} mt-auto`}
             >
-              {busy === "submit"
-                ? "Submitting…"
-                : sent
-                  ? "Enquiry Submitted"
-                  : "Submit Enquiry"}
+              <span className="flex justify-center items-center gap-2">
+                {busy === "submit" ? (
+                  <LoaderCircle className="animate-spin" size={18} />
+                ) : sent ? (
+                  <CheckCircle size={18} />
+                ) : (
+                  <Send size={18} />
+                )}
+                {busy === "submit"
+                  ? "Submitting…"
+                  : sent
+                    ? "Enquiry Submitted"
+                    : "Submit Enquiry"}
+              </span>
             </button>
           </form>
         </div>
