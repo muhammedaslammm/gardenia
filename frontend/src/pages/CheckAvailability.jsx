@@ -146,7 +146,7 @@ export default function CheckAvailability() {
           ? `Available before ${formatTime(result.availableUntil)}`
           : "Available";
   return (
-    <section className="bg-[#fefefe] px-4 pt-18 lg:pt-20 pb-10 md:pb-14 font--inter-tight min-h-dvh">
+    <section className="bg-[#fefefe] px-4 pt-18 sm:pt-[5.5rem] lg:pt-[6rem] pb-10 md:pb-14 font--inter-tight min-h-dvh">
       <div className="max-w-5xl mx-auto flex flex-col gap-6 md:gap-8">
         <header className="space-y-3 text-center">
           <h1 className="font--dm-serif-display text-2xl md:text-3xl text-green-950">
@@ -218,10 +218,17 @@ export default function CheckAvailability() {
                 <Icon size={20} className="shrink-0 mt-0.5" />
                 <div className="min-w-0 space-y-1 break-words">
                   {error ? (
-                    <p className="font--marriweather text-sm md:text-base leading-relaxed" role="alert">{error}</p>
+                    <p
+                      className="font--marriweather text-sm md:text-base leading-relaxed"
+                      role="alert"
+                    >
+                      {error}
+                    </p>
                   ) : result ? (
                     <>
-                      <h3 className="font-semibold text-base md:text-lg">{heading}</h3>
+                      <h3 className="font-semibold text-base md:text-lg">
+                        {heading}
+                      </h3>
                       <p className="font--marriweather text-sm md:text-base leading-relaxed">
                         Submit an enquiry and our team will contact you to
                         discuss your event requirements.
@@ -265,7 +272,10 @@ export default function CheckAvailability() {
                 Tell us a little about your event.
               </p>
             </div>
-            <fieldset disabled={!!busy || sent} className="min-w-0 grid gap-4 text-sm md:text-base">
+            <fieldset
+              disabled={!!busy || sent}
+              className="min-w-0 grid gap-4 text-sm md:text-base"
+            >
               <label className="block space-y-1">
                 <span>Full Name *</span>
                 <input

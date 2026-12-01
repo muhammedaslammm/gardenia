@@ -4,7 +4,7 @@ export default function Careers() {
   const { jobs, error, retry, loading } = useJobs();
 
   return (
-    <section className="bg-[#fefefe] px-4 pt-18 lg:pt-20 pb-10 md:pb-14 font--inter-tight min-h-dvh">
+    <section className="bg-[#fefefe] px-4 pt-18 sm:pt-[5.5rem] lg:pt-[6rem] pb-10 md:pb-14 font--inter-tight min-h-dvh">
       <div className="max-w-5xl mx-auto flex flex-col gap-6 md:gap-8">
         <header className="space-y-3 text-center">
           <h1 className="font--dm-serif-display text-2xl md:text-3xl text-green-950">
@@ -31,7 +31,15 @@ export default function Careers() {
             ))}
           </div>
         ) : error ? (
-          <div role="alert" className="border border-neutral-200 p-5 text-center space-y-2"><p>Unable to load job openings.</p><button className="text-green-900 underline" onClick={retry}>Try again</button></div>
+          <div
+            role="alert"
+            className="border border-neutral-200 p-5 text-center space-y-2"
+          >
+            <p>Unable to load job openings.</p>
+            <button className="text-green-900 underline" onClick={retry}>
+              Try again
+            </button>
+          </div>
         ) : jobs.length === 0 ? (
           <div className="bg-white border border-neutral-200 rounded-xl p-5 md:p-8 shadow-sm text-center space-y-2">
             <h2 className="font--dm-serif-display text-xl md:text-2xl text-green-950">

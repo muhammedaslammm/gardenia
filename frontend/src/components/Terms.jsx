@@ -2,14 +2,15 @@ import terms from "../data/terms";
 
 const Terms = () => {
   return (
-    <section className="bg-[#fefefe] px-4 pt-18 lg:pt-20 pb-10 md:pb-14 font--marriweather min-h-dvh">
+    <section className="bg-[#fefefe] px-4 pt-18 sm:pt-[5.5rem] lg:pt-[6rem] pb-10 md:pb-14 font--marriweather min-h-dvh">
       <div className="max-w-5xl mx-auto space-y-6 md:space-y-8">
         <div className="space-y-3 text-center">
           <h1 className="font--dm-serif-display text-2xl md:text-3xl text-green-950 capitalize">
             {terms.title}
           </h1>
           <p className="text-base md:text-[1.1rem] leading-relaxed text-neutral-700">
-            Please review our terms and policy before proceeding with your booking.
+            Please review our terms and policy before proceeding with your
+            booking.
           </p>
         </div>
         <div className="bg-white rounded-xl border border-neutral-200 shadow-sm p-5 md:p-8 lg:p-10">

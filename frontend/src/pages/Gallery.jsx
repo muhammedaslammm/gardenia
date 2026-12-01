@@ -91,72 +91,86 @@ const Gallery = () => {
   };
 
   return (
-    <main className="bg-[#fefefe] px-4 pt-18 lg:pt-20 pb-10 md:pb-14 font--inter-tight min-h-dvh">
+    <main className="bg-[#fefefe] px-4 pt-18 sm:pt-[5.5rem] lg:pt-[6rem] pb-10 md:pb-14 font--inter-tight min-h-dvh">
       <div className="max-w-7xl mx-auto flex flex-col gap-6 md:gap-8">
         <header className="space-y-3 text-center">
-          <h1 className="font--dm-serif-display text-2xl md:text-3xl text-green-950">Our Gallery</h1>
-          <p className="font--marriweather text-base md:text-[1.1rem] text-neutral-700 leading-relaxed">Explore our venues and discover the spaces behind memorable occasions.</p>
+          <h1 className="font--dm-serif-display text-2xl md:text-3xl text-green-950">
+            Our Gallery
+          </h1>
+          <p className="font--marriweather text-base md:text-[1.1rem] text-neutral-700 leading-relaxed">
+            Explore our venues and discover the spaces behind memorable
+            occasions.
+          </p>
         </header>
-      {error && (
-        <div role="alert" className="border border-neutral-200 rounded-xl p-5 md:p-8 text-center text-neutral-600">
-          Unable to load the gallery. Please refresh the page to try again.
-        </div>
-      )}
-      {!error && gallery === null && (
-        <div className="w-full grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="animation--container w-full aspect-[4/3] rounded-lg overflow-hidden">
-              <div className="animation--mask animation--loading__effect"></div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {gallery && gallery.length === 0 && (
-        <div className="bg-white border border-neutral-200 rounded-xl p-5 md:p-8 shadow-sm text-center space-y-2">
-          <h2 className="font--dm-serif-display text-xl md:text-2xl text-green-950">No Photos Yet</h2>
-          <p className="font--marriweather text-base md:text-[1.1rem] text-neutral-700 leading-relaxed">Please check back soon to explore our gallery.</p>
-        </div>
-      )}
-
-      {gallery && gallery.length > 0 && (
-        <div className="flex flex-col gap-8 md:gap-12">
-          {gallery.map((folder, folderIndex) => (
-            <section
-              key={folder._id}
-              className="flex flex-col gap-3 md:gap-4"
-            >
-              <h2 className="font--dm-serif-display text-xl md:text-2xl text-green-950 text-center break-words">
-                {folder.folder_name}
-              </h2>
-              <div className="columns-2 sm:columns-2 md:columns-3 xl:columns-4 gap-3 md:gap-4">
-                {folder.images.map((obj, imageIndex) => {
-                  const slideIndex = slideLookup.get(
-                    `${folderIndex}-${imageIndex}`,
-                  );
-
-                  return (
-                    <button
-                      type="button"
-                      key={obj._id || `${folder._id}-${imageIndex}`}
-                      onClick={() => openPreview(slideIndex)}
-                      className="mb-3 md:mb-4 block break-inside-avoid w-full cursor-zoom-in overflow-hidden rounded-lg focus-visible:outline-2 focus-visible:outline-green-800"
-                    >
-                      <img
-                        src={`${IMAGE_URL}/${obj.public_id}`}
-                        alt={`${folder.folder_name} image ${imageIndex + 1}`}
-                        className="w-full h-auto object-cover transition duration-300 hover:scale-[1.03]"
-                        loading="lazy"
-                      />
-                    </button>
-                  );
-                })}
+        {error && (
+          <div
+            role="alert"
+            className="border border-neutral-200 rounded-xl p-5 md:p-8 text-center text-neutral-600"
+          >
+            Unable to load the gallery. Please refresh the page to try again.
+          </div>
+        )}
+        {!error && gallery === null && (
+          <div className="w-full grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div
+                key={i}
+                className="animation--container w-full aspect-[4/3] rounded-lg overflow-hidden"
+              >
+                <div className="animation--mask animation--loading__effect"></div>
               </div>
-            </section>
-          ))}
-        </div>
-      )}
+            ))}
+          </div>
+        )}
 
+        {gallery && gallery.length === 0 && (
+          <div className="bg-white border border-neutral-200 rounded-xl p-5 md:p-8 shadow-sm text-center space-y-2">
+            <h2 className="font--dm-serif-display text-xl md:text-2xl text-green-950">
+              No Photos Yet
+            </h2>
+            <p className="font--marriweather text-base md:text-[1.1rem] text-neutral-700 leading-relaxed">
+              Please check back soon to explore our gallery.
+            </p>
+          </div>
+        )}
+
+        {gallery && gallery.length > 0 && (
+          <div className="flex flex-col gap-8 md:gap-12">
+            {gallery.map((folder, folderIndex) => (
+              <section
+                key={folder._id}
+                className="flex flex-col gap-3 md:gap-4"
+              >
+                <h2 className="font--dm-serif-display text-xl md:text-2xl text-green-950 text-center break-words">
+                  {folder.folder_name}
+                </h2>
+                <div className="columns-2 sm:columns-2 md:columns-3 xl:columns-4 gap-3 md:gap-4">
+                  {folder.images.map((obj, imageIndex) => {
+                    const slideIndex = slideLookup.get(
+                      `${folderIndex}-${imageIndex}`,
+                    );
+
+                    return (
+                      <button
+                        type="button"
+                        key={obj._id || `${folder._id}-${imageIndex}`}
+                        onClick={() => openPreview(slideIndex)}
+                        className="mb-3 md:mb-4 block break-inside-avoid w-full cursor-zoom-in overflow-hidden rounded-lg focus-visible:outline-2 focus-visible:outline-green-800"
+                      >
+                        <img
+                          src={`${IMAGE_URL}/${obj.public_id}`}
+                          alt={`${folder.folder_name} image ${imageIndex + 1}`}
+                          className="w-full h-auto object-cover transition duration-300 hover:scale-[1.03]"
+                          loading="lazy"
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
       </div>
 
       {isPreviewOpen && currentSlide && (
@@ -196,7 +210,9 @@ const Gallery = () => {
                 <CaretRight className="w-[1.8rem] h-[1.8rem] sm:w-[2.1rem] sm:h-[2.1rem] lg:w-[2.5rem] lg:h-[2.5rem]" />
               </button>
             </div>
-            <p className="text-center text-white/80 text-sm" aria-live="polite">{selectedSlideIndex + 1} / {slides.length}</p>
+            <p className="text-center text-white/80 text-sm" aria-live="polite">
+              {selectedSlideIndex + 1} / {slides.length}
+            </p>
           </div>
         </div>
       )}

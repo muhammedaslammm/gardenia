@@ -1,12 +1,16 @@
 import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
+import toSection from "../utils/toSection";
 
 const ScrollToTop = () => {
-  let { pathname } = useLocation();
+  const { pathname, hash, key } = useLocation();
   useEffect(() => {
-    scrollTo(0, 0);
-  }, [pathname]);
-
+    if (pathname === "/" && hash) {
+      const frame = requestAnimationFrame(() => toSection(hash.slice(1)));
+      return () => cancelAnimationFrame(frame);
+    }
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [pathname, hash, key]);
   return <Outlet />;
 };
 
