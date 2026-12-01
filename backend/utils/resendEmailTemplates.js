@@ -96,7 +96,14 @@ export const eventCancellationEmail = ({
       </div>
     </div>`;
 
-export const enquiryEmail = ({ name, email, stage, event, contact_number }) => {
+export const enquiryEmail = ({
+  name,
+  email,
+  stage,
+  event,
+  contact_number,
+  event_date,
+}) => {
   const formatValue = (value) =>
     value === undefined || value === null || value === ""
       ? "Not provided"

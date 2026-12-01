@@ -20,6 +20,12 @@ const Enquiries = () => {
     <main className="flex flex-col gap-4 font--inter-tight">
       <h1>Client Enquiries</h1>
       <div className="w-full max-w-4xl flex flex-col gap-4">
+        <div>
+          <h1 className="text-xl font-semibold">Manage Client Enquiries</h1>
+          <p className="text-sm text-neutral-600">
+            View and manage enquiries received from prospective clients.
+          </p>
+        </div>
         <div className="flex flex-col sm:flex-row gap-3">
           <input
             type="search"

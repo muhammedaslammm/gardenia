@@ -53,8 +53,11 @@ const Events = () => {
   return (
     <section className="flex flex-col gap-4 font--inter-tight">
       <h1>Events</h1>
-      <div className="text-lg font-semibold">
-        {selectedDate.format("MMMM YYYY")}
+      <div>
+        <h1 className="text-xl font-semibold">Event Management</h1>
+        <p className="text-sm text-neutral-600">
+          View and manage event bookings and time blocks for each hall.
+        </p>
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <div className="w-full lg:w-[calc(66.666%-0.5rem)] flex flex-wrap items-center gap-2">

@@ -11,6 +11,12 @@ const Staffs = () => {
   return (
     <main className="space-y-4 font--inter-tight min-w-0">
       <h1>Staffs</h1>
+      <div>
+        <h1 className="text-xl font-semibold">Manage Staff Accounts</h1>
+        <p className="text-sm text-neutral-600">
+          View and manage staff accounts and their access to the admin panel.
+        </p>
+      </div>
       <div className="min-w-0">
         <StaffBody
           loading={loading}

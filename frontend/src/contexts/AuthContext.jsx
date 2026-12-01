@@ -133,6 +133,7 @@ const AuthProvider = ({ children }) => {
     retryAuthCheck,
     userLogin,
     userLogout,
+    updateAccountUser: (account) => setUser(previous => previous ? { ...previous, username: account.username, email: account.email } : previous),
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

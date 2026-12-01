@@ -1,10 +1,8 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useUser } from "../hooks/useUser";
 import { Fingerprint, Spinner } from "phosphor-react";
 
 const Sidebar = ({ content, page_slug, username }) => {
-  const [selectedSlug, setSelectedSlug] = useState(page_slug);
   const { handleLogout, logoutStat } = useUser();
   return (
     <aside className="fixed left-0 bottom-0 w-full sm:top-0 sm:h-screen sm:w-[12rem] py-4 sm:py-1.5 px-2 bg-[#081e10] flex flex-col justify-between z-100">
@@ -16,14 +14,14 @@ const Sidebar = ({ content, page_slug, username }) => {
             className="w-[10rem] h-[3rem] object-cover -translate-x-[.4rem]"
           />
         </div>
-        <div className="flex flex-row sm:flex-col sm:gap-1 sm:pt-2">
+        <div className="flex flex-row overflow-x-auto sm:overflow-x-visible sm:flex-col sm:gap-1 sm:pt-2">
           {content.map(({ icon: Icon, ...d }) => (
             <Link
+              key={d.slug}
               to={d?.path}
-              className={`flex-1 sm:flex-0 py-1 px-2 text-white font-medium hover:bg-[#0f592e]/60 transition rounded-[.1rem] ${
-                selectedSlug === d?.slug ? "bg-[#0f592e]/70" : ""
+              className={`shrink-0 whitespace-nowrap sm:whitespace-normal sm:flex-0 py-1 px-2 text-white font-medium hover:bg-[#0f592e]/60 transition rounded-[.1rem] ${
+                page_slug === d?.slug ? "bg-[#0f592e]/70" : ""
               } flex items-center gap-2`}
-              onClick={() => setSelectedSlug(d.slug)}
             >
               <Icon className="w-4 h-4" />
               {d?.sidebar_title}

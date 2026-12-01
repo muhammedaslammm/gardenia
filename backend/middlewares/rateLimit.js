@@ -72,3 +72,9 @@ export const uploadLimit = createRateLimit({
   max: 10,
   message: "Too many uploads. Please try again shortly.",
 });
+
+export const accountLimit = createRateLimit({
+  windowMs: 15 * 60000,
+  max: 10,
+  message: "Too many account update attempts. Please try again later.",
+});

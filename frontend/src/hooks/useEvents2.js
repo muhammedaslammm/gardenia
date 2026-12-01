@@ -5,7 +5,8 @@ import dayjs from "dayjs";
 import { useForm } from "react-hook-form";
 import { apiRequest, ApiError } from "../utils/api";
 
-const istTime = value => new Date(new Date(value).getTime() + 330 * 60000).toISOString().slice(11, 16);
+const istTime = (value) =>
+  new Date(new Date(value).getTime() + 330 * 60000).toISOString().slice(11, 16);
 const istTimestamp = (date, time) => `${date}T${time}:00+05:30`;
 
 const useEvents2 = (eventId = null) => {
@@ -57,7 +58,7 @@ const useEvents2 = (eventId = null) => {
     const request = pending.current;
     submitting.current = true;
     setStat("loading");
-    setConfirmation(previous => ({ ...previous, error: "" }));
+    setConfirmation((previous) => ({ ...previous, error: "" }));
     try {
       const result = await apiRequest(request.path, {
         method: request.method,
@@ -70,7 +71,10 @@ const useEvents2 = (eventId = null) => {
     } catch (error) {
       // Require a fresh availability check after a failed write; do not retry blindly.
       pending.current = null;
-      setConfirmation(previous => ({ ...previous, error: error.message || "Failed to save the event." }));
+      setConfirmation((previous) => ({
+        ...previous,
+        error: error.message || "Failed to save the event.",
+      }));
     } finally {
       submitting.current = false;
       setStat("idle");
@@ -78,7 +82,6 @@ const useEvents2 = (eventId = null) => {
   };
 
   const navigate = useNavigate();
-
 
   useEffect(() => {
     const getData = async () => {
@@ -129,7 +132,10 @@ const useEvents2 = (eventId = null) => {
 
     try {
       if (!eventId) {
-        if (!Number(values.paid_amount)) { values.payment_type = ""; values.payment_mode = ""; }
+        if (!Number(values.paid_amount)) {
+          values.payment_type = "";
+          values.payment_mode = "";
+        }
         const { total_amount, payment_type, paid_amount } = values;
 
         if (
@@ -162,7 +168,6 @@ const useEvents2 = (eventId = null) => {
         values.end_time = istTimestamp(date, values.end_time);
 
         values.date = date;
-
 
         setStat("loading");
 
@@ -223,16 +228,28 @@ const useEvents2 = (eventId = null) => {
         ) {
           if (toastId) toast.dismiss(toastId);
           pending.current = {
-            path: eventId ? `/api/events/${eventId}?date=${date}` : "/api/events",
+            path: eventId
+              ? `/api/events/${eventId}?date=${date}`
+              : "/api/events",
             method: eventId ? "PATCH" : "POST",
             body: { ...(eventId ? retryUpdateData : values) },
           };
-          setConfirmation({ blocks: error.data.blocksToRemove || [], error: "" });
+          setConfirmation({
+            blocks: error.data.blocksToRemove || [],
+            error: "",
+          });
           return;
         }
 
-        if (!eventId && error.status === 409 && /booking number already taken/i.test(error.message)) {
-          setError("booking_number", { type: "manual", message: error.message });
+        if (
+          !eventId &&
+          error.status === 409 &&
+          /booking number already taken/i.test(error.message)
+        ) {
+          setError("booking_number", {
+            type: "manual",
+            message: error.message,
+          });
         }
 
         if (eventId && error.status === 401) {

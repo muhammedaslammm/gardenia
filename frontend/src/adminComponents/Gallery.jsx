@@ -50,6 +50,13 @@ const Gallery = () => {
   return (
     <main className="flex flex-col gap-4">
       <h1>Gallery Folders</h1>
+      <div>
+        <h1 className="text-xl font-semibold">Manage Gallery Folders</h1>
+        <p className="text-sm text-neutral-600">
+          Organize gallery folders and manage the images displayed on your
+          website.
+        </p>
+      </div>
       {folders && (
         <div className="container">
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">

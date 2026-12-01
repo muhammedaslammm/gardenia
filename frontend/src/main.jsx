@@ -30,6 +30,8 @@ import NotFound from "./pages/NotFound.jsx";
 import GalleryImages from "./adminComponents/GalleryImages.jsx";
 import BookingSettings from "./adminComponents/BookingSettings.jsx";
 
+import AccountSettings from "./adminComponents/AccountSettings.jsx";
+
 const router = createBrowserRouter([
   {
     element: <ScrollToTop />,
@@ -44,7 +46,10 @@ const router = createBrowserRouter([
           { path: "terms", element: <Terms /> },
           { path: "careers", element: <Careers /> },
           { path: "check-availability", element: <CheckAvailability /> },
-          { path: "calendar", element: <Navigate to="/check-availability" replace /> },
+          {
+            path: "calendar",
+            element: <Navigate to="/check-availability" replace />,
+          },
           { path: "gallery", element: <GalleryPage /> },
         ],
       },
@@ -69,6 +74,7 @@ const router = createBrowserRouter([
       { path: "staffs", element: <Staffs /> },
       { path: "jobs", element: <Jobs /> },
       { path: "booking-settings", element: <BookingSettings /> },
+      { path: "account", element: <AccountSettings /> },
     ],
   },
   {

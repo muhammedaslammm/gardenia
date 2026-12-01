@@ -22,6 +22,12 @@ export default function Jobs() {
     <main className="flex flex-col gap-4 font--inter-tight">
       <h1>Jobs</h1>
       <div className="w-full max-w-4xl flex flex-col gap-4">
+        <div>
+          <h1 className="text-xl font-semibold">Manage Job Vacancies</h1>
+          <p className="text-sm text-neutral-600">
+            Create and manage job vacancies displayed on your website.
+          </p>
+        </div>
         <div className="flex items-center justify-between">
           <div className="w-5/7 flex flex-col sm:flex-row gap-3">
             <input

@@ -4,6 +4,7 @@ import sidebar from "../data/sidebar";
 const useSideBar = (role) => {
   const getSideBarContents = () => {
     return sidebar.filter((item) => {
+      if (item.slug === "account-settings" && role !== "owner") return false;
       if (role && role === "staff")
         return item.sidebar && !["staffs", "booking-settings"].includes(item.slug);
       return item.sidebar;

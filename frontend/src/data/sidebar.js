@@ -5,6 +5,7 @@ import {
   ImageSquare,
   Users,
   Gear,
+  UserCircle,
 } from "phosphor-react";
 
 const sidebar = [
@@ -60,6 +61,15 @@ const sidebar = [
     sidebar_title: "Booking Settings",
     page_title: "Booking Settings",
     icon: Gear,
+    sidebar: true,
+  },
+  {
+    id: 7,
+    path: "/admin/account",
+    slug: "account",
+    sidebar_title: "Account",
+    page_title: "Account",
+    icon: UserCircle,
     sidebar: true,
   },
 ];
