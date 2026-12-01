@@ -1,3 +1,4 @@
+import { canEditEvent, assertEventEdit } from "../utils/eventEditPolicy.js";
 import { assertStaffDate } from "../utils/pastDatePolicy.js";
 import {
   validateBooking,
@@ -136,14 +137,7 @@ export const updateEvent = async (req, res) => {
         .json({ message: "Cancelled events cannot be updated" });
     }
 
-    if (
-      req.userRole === "staff" &&
-      Date.now() >= new Date(matching_event.createdAt).setHours(24, 0, 0, 0)
-    ) {
-      return res
-        .status(403)
-        .json({ message: "Updation Failed : Permission Denied" });
-    }
+    assertEventEdit(matching_event, req.userRole, req.userId);
 
     await lockBookingDate(matching_event.date);
     const { start_time, end_time, stage, ...rest } = req.body;
@@ -265,75 +259,17 @@ export const updateEvent = async (req, res) => {
 };
 
 export const getEvent = async (req, res) => {
-  let { id } = req.params;
+  const event = await Event.findById(req.params.id).lean();
+  if (!event) return res.status(404).json({ message: "Event not found" });
+  event.canEdit = canEditEvent(event, req.userRole, req.userId);
+  delete event.created_by;
   if (req.query.date) {
-    let event = (
-      await Event.aggregate([
-        { $match: { _id: new mongoose.Types.ObjectId(id) } },
-        {
-          $addFields: {
-            booker_name: "$contact_details.booker_name",
-            address: "$contact_details.address",
-            phone_number_1: "$contact_details.phone_number_1",
-            phone_number_2: "$contact_details.phone_number_2",
-            crossedMidnight: {
-              $gte: [
-                "$$NOW",
-                {
-                  $dateAdd: {
-                    startDate: {
-                      $dateTrunc: {
-                        date: "$createdAt",
-                        unit: "day",
-                      },
-                    },
-                    unit: "day",
-                    amount: 1,
-                  },
-                },
-              ],
-            },
-          },
-        },
-        {
-          $project: {
-            payment: 0,
-            timeline: 0,
-            contact_details: 0,
-          },
-        },
-      ])
-    )[0];
-    if (!event) return res.status(404).json({ message: "Event not found" });
+    Object.assign(event, event.contact_details);
+    delete event.payment;
+    delete event.timeline;
+    delete event.contact_details;
     return res.json({ event });
   }
-  let event = (
-    await Event.aggregate([
-      { $match: { _id: new mongoose.Types.ObjectId(id) } },
-      {
-        $addFields: {
-          crossedMidnight: {
-            $gte: [
-              "$$NOW",
-              {
-                $dateAdd: {
-                  startDate: {
-                    $dateTrunc: {
-                      date: "$createdAt",
-                      unit: "day",
-                    },
-                  },
-                  unit: "day",
-                  amount: 1,
-                },
-              },
-            ],
-          },
-        },
-      },
-    ])
-  )[0];
-  if (!event) return res.status(404).json({ message: "Event not found" });
   if (event?.payment?.payment_timeline) {
     event.payment.payment_timeline = event.payment.payment_timeline.map(
       (entry) => ({

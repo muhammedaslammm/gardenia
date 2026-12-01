@@ -1,3 +1,4 @@
+import { assertEventEdit } from "../utils/eventEditPolicy.js";
 import { assertStaffDate } from "../utils/pastDatePolicy.js";
 import Event from '../models/EventModel.js';
 import EventDate from '../models/DateModel.js';
@@ -26,7 +27,7 @@ export const rescheduleEvent = async (req, res) => {
     if (event.cancelled) return reply.status(409).json({ message: 'Cancelled events cannot be rescheduled.' });
     const staff = await User.findById(req.userId).select('username role blocked deleted');
     if (!staff || staff.blocked || staff.deleted || !['owner', 'supervisor', 'staff'].includes(staff.role)) return reply.status(403).json({ message: 'Permission denied.' });
-    if (staff.role === 'staff' && (event.timeline?.[0]?.username !== staff.username || indiaDate(event.createdAt) !== indiaDate(Date.now()))) return reply.status(403).json({ message: 'Staff can only reschedule their own events on the day they were created.' });
+    assertEventEdit(event, staff.role, req.userId);
     if (event.date !== original_date) return reply.status(409).json({ message: 'The event date has changed. Refresh the event before rescheduling.' });
     sameBookingDay(event.date, event.start_time, event.end_time);
     const shift = +midnight(date) - +midnight(event.date);

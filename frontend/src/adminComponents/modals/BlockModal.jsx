@@ -3,6 +3,7 @@ import { Spinner, X } from "phosphor-react";
 import { useForm } from "react-hook-form";
 import dayjs from "dayjs";
 import ModalLabel from "./ModalLabel";
+import TimeSelector from "../TimeSelector.jsx";
 import { toast } from "sonner";
 import { useState, useRef } from "react";
 
@@ -12,31 +13,40 @@ const BlockModal = ({ setModal, dateDetails, fetchEvents, refetch }) => {
   let { date } = dateDetails;
   const {
     register,
+    control,
     handleSubmit,
     watch,
     formState: { errors },
-  } = useForm({ defaultValues: { stage: "" } });
+  } = useForm({ defaultValues: { stage: "", start_time: "", end_time: "" } });
 
   date = dayjs(date).format("YYYY-MM-DD");
-  let start_time = watch("start_time");
+  const start_time = watch("start_time");
+  const end_time = watch("end_time");
+  const mins = (v) => {
+    const [h, m] = v.split(":").map(Number);
+    return h * 60 + m;
+  };
+  const duration =
+    start_time && end_time ? mins(end_time) - mins(start_time) : null;
 
   const formSubmit = async (values) => {
     if (submitting.current) return;
     submitting.current = true;
     try {
       setLoading(true);
-      values.start_time = dayjs(
-        `${date} ${values.start_time}`,
-        "YYYY-MM-DD HH:mm",
-      ).format();
-      values.end_time = dayjs(`${date} ${values.end_time}`, "YYYY-MM-DD HH:mm");
+      const payload = {
+        ...values,
+        start_time: `${date}T${values.start_time}:00+05:30`,
+        end_time: `${date}T${values.end_time}:00+05:30`,
+        date,
+      };
       const result = await apiRequest(`/api/admin/block`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         credentials: "include",
-        body: JSON.stringify({ ...values, date }),
+        body: JSON.stringify(payload),
       });
 
       setModal(false);
@@ -115,26 +125,35 @@ const BlockModal = ({ setModal, dateDetails, fetchEvents, refetch }) => {
                 />
               </div>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="w-full min-w-0 space-y-1">
-                <ModalLabel title="Start Time" error={errors.start_time} />
-                <input
-                  type="time"
-                  className="modal--input w-full min-w-0"
-                  {...register("start_time", { required: true })}
-                />
+            <div className="space-y-3 min-w-0">
+              <div className="border border-green-800 p-3 text-sm text-green-900 bg-green-100">
+                <p className="font-medium">Indian Standard Time (IST)</p>
+                <p>
+                  Please enter all block timings in Indian time (UTC+05:30).
+                </p>
               </div>
-              <div className="w-full min-w-0 space-y-1">
-                <ModalLabel title="End Time" error={errors.end_time} />
-                <input
-                  type="time"
-                  className="modal--input w-full min-w-0"
-                  {...register("end_time", {
-                    required: true,
-                    validate: (v) => !start_time || v > start_time,
-                  })}
-                />
-              </div>
+              <TimeSelector
+                name="start_time"
+                title="Start Time"
+                control={control}
+              />
+              <TimeSelector
+                name="end_time"
+                title="End Time"
+                control={control}
+                validate={(v) =>
+                  v > start_time || "End time must be later than start time"
+                }
+              />
+              {duration !== null && (
+                <p
+                  className={`p-3 text-sm ${duration > 0 ? "bg-neutral-100" : "text-red-700"}`}
+                >
+                  {duration > 0
+                    ? `Block duration: ${Math.floor(duration / 60)} hr ${duration % 60} min`
+                    : "End time must be later than start time."}
+                </p>
+              )}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="w-full min-w-0 space-y-1">

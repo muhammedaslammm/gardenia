@@ -11,7 +11,6 @@ import dayjs from "dayjs";
 import getEventMessage from "../utils/getEventMessage.js";
 import { useContext } from "react";
 import { AuthContext } from "../contexts/AuthContext.jsx";
-import { toast } from "sonner";
 
 const EventManagement = () => {
   const [searchParams] = useSearchParams();
@@ -57,8 +56,7 @@ const EventManagement = () => {
       </div>
     );
 
-  if (eventId && user && user.role === "staff" && crossedMidnight) {
-    toast.error("Request Denied");
+  if (eventId && crossedMidnight) {
     return <Navigate to="/admin/events" />;
   }
 

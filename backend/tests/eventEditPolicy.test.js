@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { canEditEvent } from '../utils/eventEditPolicy.js';
+const event = { created_by: 'a', createdAt: '2026-12-01T10:00:00Z', date: '2026-12-03' };
+const before = Date.parse('2026-12-01T18:29:59Z');
+const after = Date.parse('2026-12-01T18:30:00Z');
+test('own event before IST midnight', () => assert.equal(canEditEvent(event, 'staff', 'a', before), true));
+test('exact IST midnight', () => assert.equal(canEditEvent(event, 'staff', 'a', after), false));
+test('other creator', () => assert.equal(canEditEvent(event, 'staff', 'b', before), false));
+test('legacy missing creator', () => assert.equal(canEditEvent({...event, created_by: undefined}, 'staff', 'a', before), false));
+test('past event', () => assert.equal(canEditEvent({...event, date:'2026-11-30'}, 'staff', 'a', before), false));
+test('privileged roles', () => { for (const role of ['owner','supervisor']) assert.equal(canEditEvent(event, role, 'b', after), true); });
+test('cancelled event', () => assert.equal(canEditEvent({...event, cancelled:true}, 'owner', 'a', before), false));

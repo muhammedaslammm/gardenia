@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 
 const Schema = new mongoose.Schema(
   {
+    created_by: { type: mongoose.Schema.Types.ObjectId, ref: "user", immutable: true },
     booking_number: { type: Number },
     reschedule_count: { type: Number, default: 0, min: 0, validate: Number.isSafeInteger },
     date: { type: String },

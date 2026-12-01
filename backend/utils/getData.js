@@ -20,6 +20,7 @@ const getData = (client_data, staff) => {
   } = client_data;
 
   let event_data = {
+    created_by: staff._id,
     booking_number,
     date,
     stage,

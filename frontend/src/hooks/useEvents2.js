@@ -101,7 +101,8 @@ const useEvents2 = (eventId = null) => {
       try {
         const result = await apiRequest(`/api/events/${eventId}?date=${date}`);
 
-        setCrossedMidnight(false);
+        setCrossedMidnight(result.event.canEdit !== true);
+        if (result.event.canEdit !== true) return;
 
         result.event.start_time = istTime(result.event.start_time);
         result.event.end_time = istTime(result.event.end_time);
@@ -115,6 +116,7 @@ const useEvents2 = (eventId = null) => {
         });
       } catch (error) {
         toast.error(error.message);
+        setCrossedMidnight(true);
       }
     };
 

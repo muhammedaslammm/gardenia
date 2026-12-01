@@ -24,16 +24,7 @@ const EventData = () => {
   } = useEventData(id);
   let { user } = useContext(AuthContext);
 
-  const indiaDay = (value) =>
-    new Date(+new Date(value) + 330 * 60000).toISOString().slice(0, 10);
-  const canReschedule =
-    data &&
-    !data.cancelled &&
-    (["owner", "supervisor"].includes(user?.role) ||
-      (user?.role === "staff" &&
-        data.timeline?.[0]?.username === user.username &&
-        data.createdAt &&
-        indiaDay(data.createdAt) === indiaDay(Date.now())));
+  const canReschedule = data?.canEdit === true;
   const finalized = data?.payment?.total_amount != null;
   const pastRestricted = staffPastDate(user?.role, data?.date);
   const settled =
@@ -480,11 +471,11 @@ const EventData = () => {
                     </button>
                   )}
                   {["owner", "supervisor", "staff"].includes(user?.role) &&
-                    (pastRestricted ? (
+                    (!data.canEdit ? (
                       <button
                         className={`${button} bg-black text-white`}
                         disabled
-                        title={pastDateMessage}
+                        title={pastRestricted ? pastDateMessage : "Staff can only edit their own events on the creation day (IST)."}
                       >
                         Update Event
                       </button>
