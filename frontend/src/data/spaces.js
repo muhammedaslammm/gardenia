@@ -27,7 +27,7 @@ const convention_spaces = [
   {
     id: 1,
     name: "AC Main Hall",
-    slug: "main_hall",
+    slug: "main-hall",
     image: main_hall_image,
     inner_image: main_hall_image_inner,
     main_description:
@@ -110,7 +110,7 @@ const convention_spaces = [
   {
     id: 2,
     name: "AC Mini Hall",
-    slug: "mini_hall",
+    slug: "mini-hall",
     image: mini_hall_image,
     inner_image: mini_hall_image_inner,
     main_description:

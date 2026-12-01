@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client";
 import {
   createBrowserRouter,
   Navigate,
+  useParams,
+  useLocation,
   RouterProvider,
 } from "react-router-dom";
 import "./index.css";
@@ -10,7 +12,7 @@ import App from "./App.jsx";
 import Home from "./pages/Home.jsx";
 import ErrorBoundary from "./ErrorBoundary/ErrorBoundary.jsx";
 import Careers from "./pages/Careers.jsx";
-import Space from "./pages/Space.jsx";
+import ExploreDetails from "./pages/ExploreDetails.jsx";
 import Terms from "./components/Terms.jsx";
 import Login from "./pages/Login.jsx";
 import Admin from "./pages/Admin.jsx";
@@ -32,6 +34,13 @@ import BookingSettings from "./adminComponents/BookingSettings.jsx";
 
 import AccountSettings from "./adminComponents/AccountSettings.jsx";
 
+const LegacySpaceRedirect = () => {
+  const { slug } = useParams();
+  const { search, hash } = useLocation();
+  const aliases = new Map([["1", "main-hall"], ["2", "mini-hall"], ["ac-suit-room", "ac-suite-room"]]);
+  return <Navigate to={`/explore/${aliases.get(slug) ?? slug}${search}${hash}`} replace />;
+};
+
 const router = createBrowserRouter([
   {
     element: <ScrollToTop />,
@@ -42,7 +51,8 @@ const router = createBrowserRouter([
         children: [
           { index: true, element: <Home /> },
           // { path: "home", element: <Home /> },
-          { path: "spaces/:id", element: <Space /> },
+          { path: "spaces/:slug", element: <LegacySpaceRedirect /> },
+          { path: "explore/:slug", element: <ExploreDetails /> },
           { path: "terms", element: <Terms /> },
           { path: "careers", element: <Careers /> },
           { path: "check-availability", element: <CheckAvailability /> },

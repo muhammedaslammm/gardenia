@@ -1,5 +1,8 @@
+import { Link } from "react-router-dom";
 import { useRef, useState } from "react";
-import highlights from "../data/highlight";
+import explore from "../data/explore";
+
+const highlights = explore.filter(item => item.about).sort((a, b) => a.about.order - b.about.order);
 
 const About = () => {
   const containerRef = useRef();
@@ -39,8 +42,8 @@ const About = () => {
         </div>
 
         <div className="hidden w-[95%] sm:w-full md:w-full mx-auto lg:grid lg:grid-cols-6  xl:grid-cols-6 place-items-start gap-4">
-          {highlights.map(({ icon: Icon, ...rest }) => (
-            <div className="w-full py-8 flex flex-col items-center gap-1 bg-[#0f592e]/10 border border-[#09241750] rounded-[.0rem]">
+          {highlights.map(({ about: { icon: Icon, title }, slug }) => (
+            <Link key={slug} to={`/explore/${slug}`} className="hover:bg-[#0f592e]/20 focus-visible:outline-2 focus-visible:outline-green-900 w-full py-8 flex flex-col items-center gap-1 bg-[#0f592e]/10 border border-[#09241750] rounded-[.0rem]">
               <Icon
                 weight="light"
                 color="#0f592e"
@@ -50,9 +53,9 @@ const About = () => {
                 className="text-[#0f592e] text-[.8rem] lg:text-[.9rem]  font-semibold uppercase text-center"
                 style={{ fontFamily: "Inter Tight, serif" }}
               >
-                {rest.title}
+                {title}
               </p>
-            </div>
+            </Link>
           ))}
         </div>
       </div>

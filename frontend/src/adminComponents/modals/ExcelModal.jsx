@@ -4,7 +4,7 @@ import ModalLabel from "./ModalLabel";
 import { useForm } from "react-hook-form";
 import { useState } from "react";
 import { toast } from "sonner";
-import { getReportTimestamp } from "../../utils/getReportTimeStamp";
+import { getReportTimestamp } from "../../utils/getReportTimestamp";
 
 const ExcelModal = ({ open }) => {
   let {

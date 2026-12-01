@@ -28,18 +28,18 @@ const headerConfig = {
     { title: "Gallery", path: "/gallery" },
     { title: "Check Availability", path: "/check-availability" },
   ],
-  spaces: [
+  facilities: [
     {
       title: "Home",
       path: "/",
     },
     {
       title: "Main Hall",
-      path: "/spaces/1",
+      path: "/explore/main-hall",
     },
     {
       title: "Mini Hall",
-      path: "/spaces/2",
+      path: "/explore/mini-hall",
     },
     { title: "Careers", path: "/careers" },
     { title: "Gallery", path: "/gallery" },

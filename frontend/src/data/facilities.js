@@ -12,6 +12,7 @@ import {
 const convention_facilities = [
   {
     index_number: 1,
+    slug: "ac-dining-hall",
     name: "AC Dining Hall",
     image: dining1,
     short_description: "Comfortable space for gatherings",
@@ -20,6 +21,7 @@ const convention_facilities = [
   },
   {
     index_number: 2,
+    slug: "car-parking",
     name: "Car Parking",
     image: parking1,
     short_description: "Designed for smooth guest flow, no chaos",
@@ -28,6 +30,7 @@ const convention_facilities = [
   },
   {
     index_number: 3,
+    slug: "ac-suite-room",
     name: "Suit Room",
     image: suitroom,
     short_description: "Comfort beyond the stage",
@@ -36,6 +39,7 @@ const convention_facilities = [
   },
   {
     index_number: 4,
+    slug: "kitchen",
     name: "Kitchen Amenities",
     image: kitchen,
     short_description: "Ready to handle events at scale without compromise",
