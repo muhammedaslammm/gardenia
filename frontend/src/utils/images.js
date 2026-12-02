@@ -2,16 +2,7 @@ export const bannerImage =
   "https://n4ieesdxmk0wetyt.public.blob.vercel-storage.com/WFV_9002-2.webp";
 export const mobileBanner =
   "https://n4ieesdxmk0wetyt.public.blob.vercel-storage.com/WFV_7664.webp";
-export const image1 =
-  "https://n4ieesdxmk0wetyt.public.blob.vercel-storage.com/WFV_7677.webp";
-export const image2 =
-  "https://n4ieesdxmk0wetyt.public.blob.vercel-storage.com/WFV_1000.webp";
-export const image3 =
-  "https://n4ieesdxmk0wetyt.public.blob.vercel-storage.com/WFV_7729.webp";
-export const image4 =
-  "https://n4ieesdxmk0wetyt.public.blob.vercel-storage.com/WFV_7832.webp";
-export const image5 =
-  "https://n4ieesdxmk0wetyt.public.blob.vercel-storage.com/WFV_7833.webp";
+
 export const image6 =
   "https://n4ieesdxmk0wetyt.public.blob.vercel-storage.com/WFV_7668.webp";
 export const main_hall_image =
@@ -38,7 +29,7 @@ export const dining1 =
   "https://n4ieesdxmk0wetyt.public.blob.vercel-storage.com/dining.webp";
 export const parking1 =
   "https://n4ieesdxmk0wetyt.public.blob.vercel-storage.com/carparking.webp";
-export const gardenia1 = "/images/gardenia1.webp";
+
 export const kitchen =
   "https://n4ieesdxmk0wetyt.public.blob.vercel-storage.com/kitchen.webp";
 export const suitroom =

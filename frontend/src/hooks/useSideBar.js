@@ -4,8 +4,11 @@ import sidebar from "../data/sidebar";
 const useSideBar = (role) => {
   const getSideBarContents = () => {
     return sidebar.filter((item) => {
-      if (role && role === "staff")
-        return item.sidebar && item.slug !== "staffs";
+      if (
+        ["staffs", "account", "venue-buffers"].includes(item.slug) &&
+        role !== "owner"
+      )
+        return false;
       return item.sidebar;
     });
   };

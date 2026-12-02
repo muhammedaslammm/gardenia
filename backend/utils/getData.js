@@ -1,3 +1,4 @@
+import { initialPayment } from "./money.js";
 const getData = (client_data, staff) => {
   let {
     date,
@@ -15,9 +16,11 @@ const getData = (client_data, staff) => {
     payment_type,
     payment_mode,
     paid_amount,
+    remaining_amount,
   } = client_data;
 
   let event_data = {
+    created_by: staff._id,
     booking_number,
     date,
     stage,
@@ -31,20 +34,7 @@ const getData = (client_data, staff) => {
       phone_number_1,
       phone_number_2,
     },
-    payment: {
-      total_amount,
-      payment_timeline: [
-        {
-          payment_type,
-          paid_amount,
-          payment_mode,
-          timeline: [{ username: staff.username }],
-        },
-      ],
-      payment_settled: payment_type === "full",
-      remaining_amount: total_amount - paid_amount,
-      timeline: [{ username: staff.username }],
-    },
+    payment: initialPayment(client_data, staff.username),
     timeline: [{ username: staff.username, date: new Date() }],
   };
 

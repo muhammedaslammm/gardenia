@@ -1,12 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { toast } from "sonner";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import dayjs from "dayjs";
 import { useForm } from "react-hook-form";
+import { apiRequest, ApiError } from "../utils/api";
+
+const istTime = (value) =>
+  new Date(new Date(value).getTime() + 330 * 60000).toISOString().slice(11, 16);
+const istTimestamp = (date, time) => `${date}T${time}:00+05:30`;
 
 const useEvents2 = (eventId = null) => {
-  let {
+  const {
     register,
+    control,
     handleSubmit,
     reset,
     watch,
@@ -30,77 +36,77 @@ const useEvents2 = (eventId = null) => {
       paid_amount: "",
     },
   });
-  let [searchParams] = useSearchParams();
-  let date = dayjs(searchParams.get("date")).format("YYYY-MM-DD");
-  let [dateInfo, setDateInfo] = useState(null);
-  let [cancelledEvents, setCancelledEvents] = useState(null);
-  let [selected, setSelected] = useState(null);
 
-  let [crossedMidnight, setCrossedMidnight] = useState(null);
-  let [stat, setStat] = useState("idle");
-  let navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const date = dayjs(searchParams.get("date")).format("YYYY-MM-DD");
 
-  let BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
+  const [dateInfo, setDateInfo] = useState(null);
+  const [crossedMidnight, setCrossedMidnight] = useState(null);
+  const [stat, setStat] = useState("idle");
+  const submitting = useRef(false);
+  const [confirmation, setConfirmation] = useState(null);
+  const pending = useRef(null);
+
+  const cancelConfirmation = () => {
+    if (submitting.current) return;
+    pending.current = null;
+    setConfirmation(null);
+  };
+
+  const confirmBooking = async () => {
+    if (submitting.current || !pending.current) return;
+    const request = pending.current;
+    submitting.current = true;
+    setStat("loading");
+    setConfirmation((previous) => ({ ...previous, error: "" }));
+    try {
+      const result = await apiRequest(request.path, {
+        method: request.method,
+        body: { ...request.body, confirm_block_removal: true },
+      });
+      pending.current = null;
+      setConfirmation(null);
+      toast.success(result.message);
+      navigate(eventId ? `/admin/events/${eventId}` : "/admin/events");
+    } catch (error) {
+      // Require a fresh availability check after a failed write; do not retry blindly.
+      pending.current = null;
+      setConfirmation((previous) => ({
+        ...previous,
+        error: error.message || "Failed to save the event.",
+      }));
+    } finally {
+      submitting.current = false;
+      setStat("idle");
+    }
+  };
+
+  const navigate = useNavigate();
 
   useEffect(() => {
-    let getData = async () => {
+    const getData = async () => {
       try {
-        let response = await fetch(
-          `${BACKEND_URL}/api/event-dates?date=${date}`,
-          {
-            method: "GET",
-            credentials: "include",
-          },
-        );
-        let result = await response.json();
-        if (!response.ok) throw new Error(result.message);
+        const result = await apiRequest(`/api/event-dates?date=${date}`);
         setDateInfo(result.date_result);
       } catch (error) {
-        console.log("event management fetch error:", error.message);
+        toast.error(error.message);
       }
     };
+
     getData();
   }, []);
 
   useEffect(() => {
-    if (!eventId) {
-      let getCancelledEvents = async () => {
-        try {
-          let response = await fetch(`${BACKEND_URL}/api/events/cancel`, {
-            method: "GET",
-            credentials: "include",
-          });
-          let result = await response.json();
-          if (!response.ok) throw new Error(result.message);
-          console.log("cancelled events:", result.events);
-          setCancelledEvents(result.events);
-        } catch (error) {
-          console.log(error.message);
-        }
-      };
-      getCancelledEvents();
-    }
-  }, []);
-
-  useEffect(() => {
-    let getUpdateInfo = async () => {
+    const getUpdateInfo = async () => {
       try {
-        let response = await fetch(
-          `${BACKEND_URL}/api/events/${eventId}?date=${date}`,
-          {
-            method: "GET",
-            credentials: "include",
-          },
-        );
-        let result = await response.json();
-        if (!response.ok) throw new Error(result.message);
-        // setCrossedMidnight(result.event.crossedMidnight);
-        setCrossedMidnight(false);
+        const result = await apiRequest(`/api/events/${eventId}?date=${date}`);
 
-        result.event.start_time = dayjs(result.event.start_time).format(
-          "HH:mm",
-        );
-        result.event.end_time = dayjs(result.event.end_time).format("HH:mm");
+        setCrossedMidnight(result.event.canEdit !== true);
+        if (result.event.canEdit !== true) return;
+
+        result.event.start_time = istTime(result.event.start_time);
+        result.event.end_time = istTime(result.event.end_time);
+
         reset({
           ...result.event,
           total_amount: "",
@@ -109,18 +115,31 @@ const useEvents2 = (eventId = null) => {
           payment_mode: "",
         });
       } catch (error) {
-        console.log("error:", error.message);
+        toast.error(error.message);
+        setCrossedMidnight(true);
       }
     };
+
     if (eventId) {
       getUpdateInfo();
     }
   }, []);
 
   const submitEvent = async (values) => {
+    if (submitting.current || pending.current || confirmation) return;
+    submitting.current = true;
+    values = { ...values };
+    let toastId;
+    let retryUpdateData = null;
+
     try {
       if (!eventId) {
-        let { total_amount, payment_type, paid_amount } = values;
+        if (!Number(values.paid_amount)) {
+          values.payment_type = "";
+          values.payment_mode = "";
+        }
+        const { total_amount, payment_type, paid_amount } = values;
+
         if (
           payment_type === "full" &&
           Number(paid_amount) !== Number(total_amount)
@@ -129,142 +148,159 @@ const useEvents2 = (eventId = null) => {
             type: "required",
             message: "error",
           });
+
           toast.warning(
             "Paid amount and Total amount should be same under payment type full",
           );
           return;
         }
+
         if (Number(paid_amount) > Number(total_amount)) {
           setError("paid_amount", {
             type: "required",
             message: "error",
           });
+
           toast.warning("Paid amount cannot be more than total amount");
           return;
         }
-        values.start_time = dayjs(
-          `${date} ${values.start_time}`,
-          "YYYY-MM-DD HH:mm",
-        ).format();
-        values.end_time = dayjs(
-          `${date} ${values.end_time}`,
-          "YYYY-MM-DD HH:mm",
-        ).format();
+
+        values.start_time = istTimestamp(date, values.start_time);
+
+        values.end_time = istTimestamp(date, values.end_time);
+
         values.date = date;
 
-        if (selected) values.selected = selected.event._id;
-
         setStat("loading");
-        const toast_id = toast.loading(
+
+        toastId = toast.loading(
           "This may take a few seconds. Do not refresh or leave the page.",
           { icon: null },
         );
-        let response = await fetch(`${BACKEND_URL}/api/events`, {
+
+        const result = await apiRequest("/api/events", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(values),
-          credentials: "include",
+          body: values,
         });
-        setStat("idle");
 
-        let result = await response.json();
-
-        if (response.status === 400) {
-          setError("payment_type", {
-            type: "manual",
-            message: result.message || "Failed : Detected payment type error",
-          });
-          toast.warning(result.message, { id: toast_id });
-          return;
-        } else if (response.status == 409) {
-          setError("booking_number", {
-            type: "manual",
-            message: "Booking number already taken",
-          });
-          toast.warning(result.message, { id: toast_id });
-          return;
-        } else if (!response.ok) throw new Error(result.message);
-        else {
-          toast.success(result.message, { id: toast_id });
-          navigate("/admin/events");
-        }
+        toast.success(result.message, { id: toastId });
+        navigate("/admin/events");
       } else {
-        let update_data = {};
-        let flag = false;
-        console.log("dirty fields:", dirtyFields);
-        for (let key in dirtyFields) {
-          if (!flag) flag = true;
+        const updateData = {};
+        let hasChanges = false;
+
+        for (const key in dirtyFields) {
+          hasChanges = true;
+
           if (key === "start_time" || key === "end_time") {
-            update_data[key] = dayjs(
-              `${date} ${values[key]}`,
-              "YYYY-MM-DD HH:mm",
-            ).format();
+            updateData[key] = istTimestamp(date, values[key]);
           } else {
-            update_data[key] = values[key];
+            updateData[key] = values[key];
           }
         }
-        if (flag) {
-          setStat("loading");
-          let toast_id = toast.loading(
-            "This may take a few seconds. Do not refresh or leave the page.",
-            { icon: null },
-          );
-          let response = await fetch(
-            `${BACKEND_URL}/api/events/${eventId}?date=${date}`,
-            {
-              method: "PATCH",
-              headers: {
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify(update_data),
-              credentials: "include",
-            },
-          );
-          setStat("idle");
-          let result = await response.json();
 
-          if (response.status === 401) {
-            toast.error(
-              "Event Updation Restricted : Failed to authenticate the user.",
-              { id: toast_id },
-            );
-            return navigate("/admin-login");
-          } else if (response.status === 404) {
-            return toast.warning(result.message, { id: toast_id });
-          } else if (response.status === 409) {
-            return toast.error(result.message, { id: toast_id });
-          } else if (response.status === 403) {
-            return toast.error(result.message, { id: toast_id });
-          } else if (!response.ok) throw new Error(result.message);
-
-          toast.success(result.message, { id: toast_id });
-          navigate(`/admin/events/${eventId}`);
-        } else
+        if (!hasChanges) {
           toast.warning(
             "Update Dismissed : No fields found with an updated value.",
           );
+          return;
+        }
+
+        retryUpdateData = updateData;
+        setStat("loading");
+
+        toastId = toast.loading(
+          "This may take a few seconds. Do not refresh or leave the page.",
+          { icon: null },
+        );
+
+        const result = await apiRequest(`/api/events/${eventId}?date=${date}`, {
+          method: "PATCH",
+          body: updateData,
+        });
+
+        toast.success(result.message, { id: toastId });
+        navigate(`/admin/events/${eventId}`);
       }
     } catch (error) {
+      if (error instanceof ApiError) {
+        if (
+          error.status === 409 &&
+          error.data?.code === "BLOCK_REMOVAL_CONFIRMATION_REQUIRED"
+        ) {
+          if (toastId) toast.dismiss(toastId);
+          pending.current = {
+            path: eventId
+              ? `/api/events/${eventId}?date=${date}`
+              : "/api/events",
+            method: eventId ? "PATCH" : "POST",
+            body: { ...(eventId ? retryUpdateData : values) },
+          };
+          setConfirmation({
+            blocks: error.data.blocksToRemove || [],
+            error: "",
+          });
+          return;
+        }
+
+        if (
+          !eventId &&
+          error.status === 409 &&
+          /booking number already taken/i.test(error.message)
+        ) {
+          setError("booking_number", {
+            type: "manual",
+            message: error.message,
+          });
+        }
+
+        if (eventId && error.status === 401) {
+          toast.error(
+            "Event Updation Restricted : Failed to authenticate the user.",
+            { id: toastId },
+          );
+          return navigate("/admin-login");
+        }
+
+        if (eventId && error.status === 404) {
+          toast.warning(error.message, { id: toastId });
+          return;
+        }
+
+        if (eventId && (error.status === 409 || error.status === 403)) {
+          toast.error(error.message, { id: toastId });
+          return;
+        }
+      }
+
       console.log("create or update error:", error.message);
+
+      if (toastId) {
+        toast.error(error.message || "Failed to save the event.", {
+          id: toastId,
+        });
+      } else {
+        toast.error("Failed to save the event.");
+      }
+    } finally {
+      submitting.current = false;
+      setStat("idle");
     }
   };
 
   return {
     dateInfo,
-    reSchedule: {
-      cancelledEvents,
-      selected,
-      setSelected,
-    },
     register,
+    control,
     watch,
     handleSubmit,
     errors,
     submitEvent,
     stat,
     crossedMidnight,
+    confirmation,
+    confirmBooking,
+    cancelConfirmation,
   };
 };
 

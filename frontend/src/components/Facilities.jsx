@@ -1,5 +1,10 @@
-import convention_facilities from "../data/facilities";
+import { Link } from "react-router-dom";
+import explore from "../data/explore";
 import NormalCard from "./NormalCard";
+
+const convention_facilities = explore.filter(
+  (item) => item.category === "facility",
+);
 
 const Facilities = () => {
   return (
@@ -13,7 +18,16 @@ const Facilities = () => {
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4 gap-y-8 lg:gap-6 space-y-4 xl:space-y-4">
         {convention_facilities.map((facility, index) => (
           <div key={index}>
-            <NormalCard data={facility} />
+            {facility.hasDetails ? (
+              <Link
+                className="block focus-visible:outline-2 focus-visible:outline-green-900"
+                to={`/explore/${facility.slug}`}
+              >
+                <NormalCard data={facility} />
+              </Link>
+            ) : (
+              <NormalCard data={facility} />
+            )}
           </div>
         ))}
       </div>

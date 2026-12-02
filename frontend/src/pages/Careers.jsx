@@ -1,66 +1,109 @@
 import useJobs from "../hooks/useJobs.js";
 
 export default function Careers() {
-  const { jobs } = useJobs();
-  return (
-    <div className="py-[5rem] lg:py-20 xl:pt-[6rem] min-h-[100svh] w-[90%] xl:w-[85%] mx-auto space-y-4">
-      {jobs === null ? (
-        <div className="space-y-4">
-          {Array.from({ length: 2 }).map((_, i) => (
-            <div className="animation--container w-full h-[15rem]" key={i}>
-              <div className="animation--mask animation--loading__effect"></div>
-            </div>
-          ))}
-        </div>
-      ) : jobs && jobs.length === 0 ? (
-        <div className="p-3 md:p-6 bg-[#0f592e]/10 rounded-[.3rem] space-y-2 md:space-y-1">
-          <div className="text-[1.2rem] lg:text-[1.6rem] font--dm-serif-display text-[#0f592e]">
-            No Job Openings Avaialable
-          </div>
-          <div className="font--inter-tight text-[1rem] md:text-[1.2rem] leading-[1.4rem] text-[#0f592e]">
-            We couldn't find any job openings in Gardenia Convention Center
-            right now!
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-4 lg:space-y-8 min-h-[80svh]">
-          <div className="grid grid-cols-1 lg:grid-cols-1 gap-4">
-            {jobs.map((job) => (
-              <div className="flex flex-col gap-8 bg-green-100/70 p-6 last:border-b-0">
-                <div className="space-y-1">
-                  <div className="flex justify-between items-center">
-                    <h2 className="lg:text-[1.2rem] font-semibold text-[#0f592e] uppercase">
-                      {job.title}
-                    </h2>
-                    <div
-                      className="flex space-x-1 items-center self-start text-[.7rem]  lg:text-[.9rem] font-semibold bg-[#0f592e2b] text-[#0f592e] py-1 px-2"
-                      style={{ fontFamily: "Inter Tight, serif" }}
-                    >
-                      Actively Hiring
-                    </div>
-                  </div>
+  const { jobs, error, retry, loading } = useJobs();
 
-                  <div className="lg:text-[1.1rem] leading-[1.3rem] text-neutral-800 font--inter-tight">
-                    {job.description}
-                  </div>
-                </div>
-                <div className="font--inter-tight text-[.9rem] md:text-[1rem] flex flex-col lg:flex-row justify-between lg:items-center gap-2 md:gap-0">
-                  <div className="flex items-center gap-4 ">
-                    <div className="text-neutral-500">Job Type</div>
-                    <div>{job.job_type}</div>
-                  </div>
-                  <div className="flex flex-col md:flex-row md:gap-2 ">
-                    <div className="text-neutral-500">Contact :</div>
-                    <div className="flex flex-col md:flex-row md:gap-2">
-                      {[job?.enquiry_email, job?.enquiry_phone].join(", ")}
-                    </div>
-                  </div>
-                </div>
+  return (
+    <section className="bg-[#fefefe] px-4 pt-18 sm:pt-[5.5rem] lg:pt-[6rem] pb-10 md:pb-14 font--inter-tight min-h-dvh">
+      <div className="max-w-5xl mx-auto flex flex-col gap-6 md:gap-8">
+        <header className="space-y-3 text-center">
+          <h1 className="font--dm-serif-display text-2xl md:text-3xl text-green-950">
+            Careers at Gardenia
+          </h1>
+          <p className="font--marriweather text-base md:text-[1.1rem] text-neutral-700 leading-relaxed">
+            Explore career opportunities at Gardenia Convention Center.
+          </p>
+        </header>
+
+        {loading ? (
+          <div
+            className="space-y-4"
+            role="status"
+            aria-label="Loading job openings"
+          >
+            {Array.from({ length: 2 }).map((_, i) => (
+              <div
+                className="animation--container w-full h-48 rounded-xl"
+                key={i}
+              >
+                <div className="animation--mask animation--loading__effect" />
               </div>
             ))}
           </div>
-        </div>
-      )}
-    </div>
+        ) : error ? (
+          <div
+            role="alert"
+            className="border border-neutral-200 p-5 text-center space-y-2"
+          >
+            <p>Unable to load job openings.</p>
+            <button className="text-green-900 underline" onClick={retry}>
+              Try again
+            </button>
+          </div>
+        ) : jobs.length === 0 ? (
+          <div className="bg-white border border-neutral-200 rounded-xl p-5 md:p-8 shadow-sm text-center space-y-2">
+            <h2 className="font--dm-serif-display text-xl md:text-2xl text-green-950">
+              No Current Job Openings
+            </h2>
+            <p className="font--marriweather text-base md:text-[1.1rem] text-neutral-700 leading-relaxed max-w-xl mx-auto">
+              We do not have any vacancies at the moment. Please check back for
+              future career opportunities.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4">
+            {jobs.map((job) => (
+              <article
+                key={job._id}
+                className="min-w-0 bg-white border border-neutral-200 rounded-xl p-5 md:p-8 shadow-sm flex flex-col gap-4"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                  <h2 className="min-w-0 font--dm-serif-display text-xl md:text-2xl text-green-950 break-words">
+                    {job.title}
+                  </h2>
+                  <span className="shrink-0 rounded-md bg-green-50 text-green-900 px-3 py-1 text-sm font-medium">
+                    Actively Hiring
+                  </span>
+                </div>
+                <p className="font--marriweather text-base md:text-[1.1rem] text-neutral-700 leading-relaxed whitespace-pre-wrap break-words">
+                  {job.description}
+                </p>
+                <div className="border-t border-neutral-200 pt-4 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-3 md:gap-6">
+                  <div className="min-w-0 space-y-1">
+                    <p className="text-sm text-neutral-500">Job Type</p>
+                    <p className="font-medium text-green-950 break-words">
+                      {job.job_type}
+                    </p>
+                  </div>
+                  <div className="min-w-0 space-y-1">
+                    <p className="text-sm text-neutral-500">
+                      Contact for enquiries
+                    </p>
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-green-950">
+                      {job.enquiry_email && (
+                        <a
+                          className="min-w-0 [overflow-wrap:anywhere] hover:underline"
+                          href={`mailto:${job.enquiry_email}`}
+                        >
+                          {job.enquiry_email}
+                        </a>
+                      )}
+                      {job.enquiry_phone && (
+                        <a
+                          className="min-w-0 break-words hover:underline"
+                          href={`tel:${job.enquiry_phone}`}
+                        >
+                          {job.enquiry_phone}
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
   );
 }

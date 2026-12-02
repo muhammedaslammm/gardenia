@@ -1,14 +1,17 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import generateDateObjects from "../utils/generateDateObjects.js";
 import { toast } from "sonner";
 import dayjs from "dayjs";
+import { apiRequest } from "../utils/api";
 
 const useEvents = () => {
   const [eventDates, setEventDates] = useState([]);
+
   const [selectedDate, setselectedDate] = useState(() => {
     let selected_date = localStorage.getItem("selected_date");
     return selected_date ? dayjs(selected_date) : dayjs();
   });
+
   const [year, setYear] = useState(selectedDate.year());
   const [month, setMonth] = useState(selectedDate.month());
   const [selectedDateDetails, setselectedDateDetails] = useState({});
@@ -17,11 +20,11 @@ const useEvents = () => {
 
   const [modal, setModal] = useState(false);
   const [modalButtonStat, setModalButtonStat] = useState("idle");
+  const deleting = useRef(false);
   const [deleteData, setDeleteData] = useState({});
 
-  const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
-  let [datesLoading, setDatesLoading] = useState(false);
-  let [detailsLoading, setDetailsLoading] = useState(false);
+  const [datesLoading, setDatesLoading] = useState(false);
+  const [detailsLoading, setDetailsLoading] = useState(false);
 
   useEffect(() => {
     localStorage.setItem("selected_date", selectedDate.format("YYYY-MM-DD"));
@@ -34,26 +37,19 @@ const useEvents = () => {
   const fetchEvents = async () => {
     try {
       setDatesLoading(true);
-      const response = await fetch(
-        `${BACKEND_URL}/api/event-dates?month=${month + 1}&year=${year}`,
-        {
-          method: "GET",
-          credentials: "include",
-        },
+
+      const result = await apiRequest(
+        `/api/event-dates?month=${month + 1}&year=${year}`,
       );
-      setDatesLoading(false);
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.message);
+
       setEventDates(result.dates);
     } catch (error) {
       console.error(error.message);
-      toast.error("Events failed to load.");
+      toast.error(error.message);
+    } finally {
+      setDatesLoading(false);
     }
   };
-
-  // useEffect(() => {
-  //   getDateDetails();
-  // }, [eventDates]);
 
   useEffect(() => {
     setMonth(selectedDate.month());
@@ -61,25 +57,18 @@ const useEvents = () => {
     getDateDetails();
   }, [selectedDate]);
 
-  let getDateDetails = async () => {
+  const getDateDetails = async () => {
     try {
       setDetailsLoading(true);
-      let response = await fetch(
-        `${BACKEND_URL}/api/events-dates/${dayjs(selectedDate).format(
-          "YYYY-MM-DD",
-        )}`,
-        {
-          method: "GET",
-          credentials: "include",
-        },
-      );
-      setDetailsLoading(false);
-      let result = await response.json();
-      if (!response.ok) throw new Error(result.message);
-      let data = result.data;
 
-      let details = {
-        date: data?.date ? dayjs(data?.date) : dayjs(selectedDate),
+      const result = await apiRequest(
+        `/api/events-dates/${dayjs(selectedDate).format("YYYY-MM-DD")}`,
+      );
+
+      const data = result.data;
+
+      const details = {
+        date: data?.date ? dayjs(data.date) : dayjs(selectedDate),
         events: data?.events || [],
         blocks: data?.blocks || [],
         mainhall_stat: data?.mainhall_stat ?? 1,
@@ -87,10 +76,12 @@ const useEvents = () => {
         mainhall_block_stat: data?.mainhall_block_stat ?? 1,
         minihall_block_stat: data?.minihall_block_stat ?? 1,
       };
-      console.log("details:", details);
+
       setselectedDateDetails(details);
     } catch (error) {
-      console.log(error.message);
+      toast.error(error.message);
+    } finally {
+      setDetailsLoading(false);
     }
   };
 
@@ -112,31 +103,33 @@ const useEvents = () => {
     setDeleteData(event);
     setModal(true);
   };
+
   const cancelModal = () => {
+    if (deleting.current) return;
     setDeleteData({});
     setModal(false);
   };
 
   const deleteEvent = async (id) => {
+    if (deleting.current) return;
+    deleting.current = true;
     try {
       setModalButtonStat("loading");
-      const response = await fetch(`${BACKEND_URL}/api/events/${id}`, {
+
+      await apiRequest(`/api/events/${id}`, {
         method: "DELETE",
-        credentials: "include",
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error();
-      setModalButtonStat("idle");
+
       setModal(false);
       toast.success("Event Successfully Deleted");
-      setEventDates((prev) => {
-        return prev.filter((event) => event._id !== id);
-      });
+
+      setEventDates((prev) => prev.filter((event) => event._id !== id));
     } catch (error) {
-      toast.error("Failed to Delete the event");
+      toast.error(error.message);
+      console.error(error.message);
+    } finally {
+      deleting.current = false;
       setModalButtonStat("idle");
-      setModal(false);
-      console.log(error.message);
     }
   };
 

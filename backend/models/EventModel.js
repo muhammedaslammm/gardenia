@@ -2,7 +2,9 @@ import mongoose from "mongoose";
 
 const Schema = new mongoose.Schema(
   {
+    created_by: { type: mongoose.Schema.Types.ObjectId, ref: "user", immutable: true },
     booking_number: { type: Number },
+    reschedule_count: { type: Number, default: 0, min: 0, validate: Number.isSafeInteger },
     date: { type: String },
     stage: { type: String, enum: ["main_hall", "mini_hall", "outdoor_space"] },
     event: { type: String },
@@ -30,23 +32,18 @@ const Schema = new mongoose.Schema(
             enum: ["cash", "bank_transfer", "upi", "bank_card"],
           },
           paid_amount: { type: Number },
-          timeline: [
-            {
-              username: String,
-              date: { type: Date, default: Date.now },
-              note: String,
-            },
-          ],
+          recorded_by: {
+            type: new mongoose.Schema({ username: String, date: Date }, { _id: false }),
+            default: undefined,
+          },
+          // Legacy payments only. Do not initialize this array on new entries.
+          timeline: {
+            type: [{ username: String, date: Date, note: String }],
+            default: undefined,
+          },
         },
       ],
       payment_settled: { type: Boolean, default: false },
-      update_timeline: [
-        {
-          username: String,
-          date: { type: Date },
-          note: String,
-        },
-      ],
     },
     addon_charges: {
       total_amount: Number,
@@ -67,6 +64,8 @@ const Schema = new mongoose.Schema(
   },
   { strict: true, timestamps: true },
 );
+
+Schema.index({ booking_number: 1 }, { unique: true });
 
 const Event = mongoose.model.event || mongoose.model("event", Schema);
 

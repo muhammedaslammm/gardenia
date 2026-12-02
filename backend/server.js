@@ -1,20 +1,52 @@
 import app from "./app.js";
 import mongoose from "mongoose";
+import Event from "./models/EventModel.js";
+import EventDate from "./models/DateModel.js";
 
-const CONNECTION_STRING = process.env.DATABASE_CONNECTION_STRING;
 const PORT = process.env.PORT || 4000;
+let server;
+let stopping = false;
 
-const connectDB = async () => {
+async function shutdown(code = 0) {
+  if (stopping) return;
+  stopping = true;
+  const deadline = setTimeout(() => process.exit(1), 15000);
+  deadline.unref();
   try {
-    await mongoose.connect(CONNECTION_STRING);
-    app.listen(PORT, () =>
-      console.log(
-        `db connected and server listening for request via port ${PORT}`,
-      ),
-    );
+    if (server?.listening)
+      await new Promise((resolve, reject) =>
+        server.close((error) => (error ? reject(error) : resolve())),
+      );
+    await mongoose.disconnect();
   } catch (error) {
-    console.log("Failed to connect database:", error.message);
+    console.error("Shutdown failed:", error.name);
+    code = 1;
+  } finally {
+    clearTimeout(deadline);
+    process.exit(code);
   }
-};
+}
 
-connectDB();
+process.once("SIGTERM", () => void shutdown());
+process.once("SIGINT", () => void shutdown());
+
+async function start() {
+  try {
+    if (!process.env.DATABASE_CONNECTION_STRING)
+      throw new Error("Missing database configuration");
+    await mongoose.connect(process.env.DATABASE_CONNECTION_STRING);
+    await Promise.all([Event.createIndexes(), EventDate.createIndexes()]);
+    if (stopping) return;
+    server = app.listen(PORT, () =>
+      console.log(`Database connected; server listening on port ${PORT}`),
+    );
+    server.once("error", (error) => {
+      console.error("HTTP server failed:", error.code || error.name);
+      void shutdown(1);
+    });
+  } catch (error) {
+    console.error("Startup failed:", error.code || error.name);
+    await shutdown(1);
+  }
+}
+void start();

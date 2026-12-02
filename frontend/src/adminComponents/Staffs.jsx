@@ -1,18 +1,32 @@
 import { createPortal } from "react-dom";
 import useUsers from "../hooks/useUsers.js";
 import StaffBody from "./StaffBody.jsx";
-import { useState } from "react";
+import { useContext, useState } from "react";
+import { Navigate } from "react-router-dom";
+import { AuthContext } from "../contexts/AuthContext.jsx";
 import StaffModal from "./modals/StaffModal.jsx";
 
-const Staffs = () => {
-  const { users, refetch } = useUsers();
+const StaffManagement = () => {
+  const { users, refetch, loading, error } = useUsers();
   const [box, setBox] = useState(false);
 
   return (
-    <main className="space-y-2">
+    <main className="space-y-4 font--inter-tight min-w-0">
       <h1>Staffs</h1>
-      <div className="flex gap-4 text-[.9rem]">
-        <StaffBody users={users} open={setBox} refetch={refetch} />
+      <div>
+        <h1 className="text-xl font-semibold">Manage Staff Accounts</h1>
+        <p className="text-sm text-neutral-600">
+          View and manage staff accounts and their access to the admin panel.
+        </p>
+      </div>
+      <div className="min-w-0">
+        <StaffBody
+          loading={loading}
+          error={error}
+          users={users}
+          open={setBox}
+          refetch={refetch}
+        />
       </div>
       {box &&
         createPortal(
@@ -23,6 +37,12 @@ const Staffs = () => {
         )}
     </main>
   );
+};
+
+const Staffs = () => {
+  const { user } = useContext(AuthContext);
+  if (user?.role !== "owner") return <Navigate to="/admin/events" replace />;
+  return <StaffManagement />;
 };
 
 export default Staffs;

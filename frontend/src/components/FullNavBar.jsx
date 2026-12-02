@@ -1,18 +1,16 @@
 import { Link } from "react-router-dom";
-import toSection from "../utils/toSection";
-import getHeaderContent from "../utils/getHeaderContent";
+import HeaderNav from "./HeaderNav";
 
 const FullNavBar = ({ state, func }) => {
-  const { headerContent } = getHeaderContent();
   return (
     <div
-      className={`fixed left-0 top-0 w-full h-screen z-1000 ${
+      className={`fixed left-0 top-0 w-full h-screen overflow-y-auto z-1000 ${
         state ? "translate-x-0" : "translate-x-full"
       } transition-all text-black bg-white backdrop-blur-[20px] `}
     >
       <nav className="w-[90%] mx-auto my-2 space-y-4">
         <div className="relative w-full">
-          <Link href="/" onClick={func}>
+          <Link to="/" onClick={func}>
             <img
               src="/logo/gardenia-logo.png"
               alt="gardenia logo"
@@ -25,36 +23,7 @@ const FullNavBar = ({ state, func }) => {
             onClick={func}
           ></i>
         </div>
-        <ul
-          style={{ fontFamily: "Inter Tight, serif" }}
-          className="pt-13 text-[#0f592e]"
-        >
-          {headerContent.map((n) => {
-            if (n.path.startsWith("/"))
-              return (
-                <li className="py-[.6rem] border-b border-neutral-300 last:border-b-0">
-                  <Link
-                    to={n.path}
-                    className="text-[.9rem] font-medium uppercase tracking-[.1rem]"
-                    onClick={() => func()}
-                  >
-                    {n.title}
-                  </Link>
-                </li>
-              );
-            return (
-              <li
-                className="text-[.9rem] font-medium py-[.6rem] uppercase tracking-[.1rem] border-b border-neutral-300"
-                onClick={() => {
-                  toSection(n.path);
-                  func();
-                }}
-              >
-                {n.title}
-              </li>
-            );
-          })}
-        </ul>
+        <HeaderNav mobile onNavigate={func} />
       </nav>
     </div>
   );

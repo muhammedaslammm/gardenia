@@ -1,29 +1,23 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { apiRequest } from "../utils/api";
 
 const useUsers = () => {
   const [users, setUsers] = useState(null);
-  const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
-
-  useEffect(() => {
-    getUsers();
-  }, []);
-
-  const getUsers = async () => {
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const getUsers = useCallback(async () => {
+    setLoading(true);
+    setError("");
     try {
-      const response = await fetch(`${BACKEND_URL}/api/users`, {
-        method: "GET",
-        credentials: "include",
-      });
-      let result = await response.json();
-      if (!response.ok) throw new Error(result.message);
-      console.log("users:", result.users);
+      const result = await apiRequest("/api/users");
       setUsers(result.users);
     } catch (error) {
-      console.log(error.message);
+      setError(error.message || "Unable to load users.");
+    } finally {
+      setLoading(false);
     }
-  };
-
-  return { users, refetch: getUsers };
+  }, []);
+  useEffect(() => { getUsers(); }, [getUsers]);
+  return { users, refetch: getUsers, error, loading };
 };
-
 export default useUsers;

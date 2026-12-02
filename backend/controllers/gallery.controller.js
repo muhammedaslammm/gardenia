@@ -1,3 +1,5 @@
+import AppError from "../utils/AppError.js";
+import { text } from "../utils/requestValidation.js";
 import { PassThrough } from "stream";
 import mongoose from "mongoose";
 import Gallery from "../models/gallery.model.js";
@@ -27,6 +29,8 @@ const uploadToCloudinary = (file, folder_name) => {
     );
 
     const bufferStream = new PassThrough();
+    stream.on("error", reject);
+    bufferStream.on("error", reject);
     bufferStream.end(file.buffer);
     bufferStream.pipe(stream);
   });
@@ -34,24 +38,26 @@ const uploadToCloudinary = (file, folder_name) => {
 
 export const createFolder = async (req, res) => {
   let { folder_name } = req.body;
+  text(folder_name, "folder name");
+  folder_name = folder_name.trim();
+  if (folder_name.length < 2 || /[\/\\]/.test(folder_name))
+    throw new AppError(
+      "Use a folder name of at least two characters without slashes.",
+      400,
+    );
   if (!folder_name?.trim())
     return res
       .status(400)
       .json({ message: "Folder creation failed. Missing group name" });
 
-  try {
-    let group = await Gallery.findOne({ folder_name }).select("_id");
-    if (group)
-      return res
-        .status(409)
-        .json({ message: "Folder creation failed due to duplicate name" });
+  let group = await Gallery.findOne({ folder_name }).select("_id");
+  if (group)
+    return res
+      .status(409)
+      .json({ message: "Folder creation failed due to duplicate name" });
 
-    await Gallery.create({ folder_name });
-    return res.json({ message: "Folder successfully created" });
-  } catch (error) {
-    console.log("Folder creation failed :", error.message);
-    return res.status(500).json({ message: error.message });
-  }
+  await Gallery.create({ folder_name });
+  return res.status(201).json({ message: "Folder successfully created" });
 };
 
 export const addImages = async (req, res) => {
@@ -70,27 +76,61 @@ export const addImages = async (req, res) => {
       .json({ message: "Image upload failed. No files provided" });
   }
 
-  try {
-    const folder = await Gallery.findById(folderId).select("_id folder_name");
-    if (!folder) {
-      return res.status(404).json({ message: "Folder not found" });
-    }
+  const folder = await Gallery.findById(folderId).select("_id folder_name");
+  if (!folder) {
+    return res.status(404).json({ message: "Folder not found" });
+  }
 
-    const uploadedImages = await Promise.all(
-      uploadedFiles.map((file) => uploadToCloudinary(file, folder.folder_name)),
+  const results = await Promise.allSettled(
+    uploadedFiles.map((file) => uploadToCloudinary(file, folder.folder_name)),
+  );
+  const uploadedImages = results
+    .filter((result) => result.status === "fulfilled")
+    .map((result) => result.value);
+  const cleanup = async () => {
+    const outcomes = await Promise.allSettled(
+      uploadedImages.map((image) =>
+        cloudinary.uploader.destroy(image.public_id),
+      ),
     );
+    outcomes.forEach((outcome, index) => {
+      if (
+        outcome.status === "rejected" ||
+        !["ok", "not_found"].includes(outcome.value?.result)
+      ) {
+        console.error(
+          "Gallery cleanup failed:",
+          uploadedImages[index].public_id,
+        );
+      }
+    });
+  };
+  if (results.some((result) => result.status === "rejected")) {
+    await cleanup();
+    throw new Error("Gallery upload batch failed");
+  }
 
-    await Gallery.findByIdAndUpdate(folderId, {
+  // If the database write throws, its outcome may be unknown. Do not destroy
+  // images that could already be referenced by a committed database update.
+  let updated;
+  try {
+    updated = await Gallery.findByIdAndUpdate(folderId, {
       $push: { images: { $each: uploadedImages } },
     });
-
-    return res
-      .status(200)
-      .json({ message: "Images uploaded successfully ----" });
   } catch (error) {
-    console.log("Image upload failed:", error.message);
-    return res.status(500).json({ message: error.message });
+    console.error(
+      "Gallery database update outcome uncertain:",
+      folderId,
+      uploadedImages.map((image) => image.public_id),
+    );
+    throw error;
   }
+  if (!updated) {
+    await cleanup();
+    throw new AppError("Folder no longer exists.", 404);
+  }
+
+  return res.status(201).json({ message: "Images uploaded successfully" });
 };
 
 export const deleteImages = async (req, res) => {
@@ -102,74 +142,60 @@ export const deleteImages = async (req, res) => {
     });
   }
 
-  try {
-    const folder = await Gallery.findById(folderId).select("_id images");
-    if (!folder) {
-      return res.status(404).json({ message: "Folder not found" });
-    }
+  const folder = await Gallery.findById(folderId).select("_id images");
+  if (!folder) {
+    return res.status(404).json({ message: "Folder not found" });
+  }
 
-    const imageToDelete = folder.images?.find(
-      (image) => image._id.toString() === imageId,
+  const imageToDelete = folder.images?.find(
+    (image) => image._id.toString() === imageId,
+  );
+
+  if (!imageToDelete) {
+    return res.status(404).json({ message: "Image not found" });
+  }
+
+  if (imageToDelete.public_id) {
+    const cloudinaryResult = await cloudinary.uploader.destroy(
+      imageToDelete.public_id,
     );
 
-    if (!imageToDelete) {
-      return res.status(404).json({ message: "Image not found" });
+    if (
+      cloudinaryResult.result !== "ok" &&
+      cloudinaryResult.result !== "not_found"
+    ) {
+      throw new Error("Cloudinary image deletion failed");
     }
-
-    if (imageToDelete.public_id) {
-      const cloudinaryResult = await cloudinary.uploader.destroy(
-        imageToDelete.public_id,
-      );
-
-      if (
-        cloudinaryResult.result !== "ok" &&
-        cloudinaryResult.result !== "not_found"
-      ) {
-        throw new Error("Cloudinary image deletion failed");
-      }
-    }
-
-    const imageObjectId = mongoose.Types.ObjectId.isValid(imageId)
-      ? new mongoose.Types.ObjectId(imageId)
-      : imageId;
-
-    await Gallery.findByIdAndUpdate(folderId, {
-      $pull: { images: { _id: imageObjectId } },
-    });
-
-    return res.status(200).json({ message: "Image deleted successfully" });
-  } catch (error) {
-    console.log("failed to delete image(s):", error.message);
-    return res.status(500).json({ message: error.message });
   }
+
+  const imageObjectId = mongoose.Types.ObjectId.isValid(imageId)
+    ? new mongoose.Types.ObjectId(imageId)
+    : imageId;
+
+  await Gallery.findByIdAndUpdate(folderId, {
+    $pull: { images: { _id: imageObjectId } },
+  });
+
+  return res.status(200).json({ message: "Image deleted successfully" });
 };
 
 export const getFolders = async (req, res) => {
-  try {
-    let folders = await Gallery.aggregate([
-      { $project: { folder_name: 1, count: { $size: "$images" } } },
-    ]);
-    return res.json({ folders });
-  } catch (error) {
-    console.log("Folder fetch failed :", error.message);
-    return res.status(500).json({ error: error.message });
-  }
+  let folders = await Gallery.aggregate([
+    { $project: { folder_name: 1, count: { $size: "$images" } } },
+  ]);
+  return res.json({ folders });
 };
 
 export const getFolderDetails = async (req, res) => {
-  try {
-    let folder = await Gallery.findOne({ _id: req.params.id }).select(
-      "-updatedAt -__v -images.url",
-    );
-    return res.status(200).json(folder);
-  } catch (error) {
-    console.log("failed to fetch folder details:", error.message);
-    return res.status(500).json({ error: error.message });
-  }
+  let folder = await Gallery.findOne({ _id: req.params.id }).select(
+    "-updatedAt -__v -images.url",
+  );
+  if (!folder) return res.status(404).json({ message: "Folder not found" });
+  return res.status(200).json(folder);
 };
 
 export const deleteFolder = async (req, res) => {
-  let id = req.body?._id || req.params?.id;
+  let id = req.params.id;
 
   if (!id) {
     return res
@@ -177,55 +203,47 @@ export const deleteFolder = async (req, res) => {
       .json({ message: "Folder deletion failed. Missing folder id" });
   }
 
-  try {
-    let folder = await Gallery.findById(id).select("_id folder_name images");
-    if (!folder) {
-      return res.status(404).json({ message: "Folder not found" });
-    }
-
-    const publicIds = folder.images
-      ?.filter((image) => image.public_id)
-      .map((image) => image.public_id);
-
-    if (publicIds?.length) {
-      const deleteResults = await Promise.all(
-        publicIds.map((public_id) => cloudinary.uploader.destroy(public_id)),
-      );
-
-      const failedDeletes = deleteResults.filter(
-        ({ result }) => result !== "ok" && result !== "not_found",
-      );
-
-      if (failedDeletes.length) {
-        console.log("Cloudinary cleanup failed for folder:", id, failedDeletes);
-        throw new Error("Failed to remove one or more images from Cloudinary");
-      }
-    }
-
-    if (folder.folder_name) {
-      const folderPath = `gardenia/${folder.folder_name}`;
-      try {
-        const folderDeleteResult =
-          await cloudinary.api.delete_folder(folderPath);
-        if (
-          folderDeleteResult.result !== "ok" &&
-          folderDeleteResult.result !== "not_found"
-        ) {
-          console.log(
-            "Cloudinary folder deletion failed:",
-            folderPath,
-            folderDeleteResult,
-          );
-        }
-      } catch (err) {
-        console.log("Cloudinary folder delete error:", err.message || err);
-      }
-    }
-
-    await Gallery.findByIdAndDelete(id);
-    return res.status(200).json({ message: "Folder Successfully Deleted" });
-  } catch (error) {
-    console.log("Folder deletion error:", error.message);
-    return res.status(500).json({ message: error.message });
+  let folder = await Gallery.findById(id).select("_id folder_name images");
+  if (!folder) {
+    return res.status(404).json({ message: "Folder not found" });
   }
+
+  const images = folder.images || [];
+  const results = await Promise.allSettled(
+    images.map(async (image) => {
+      if (!image.public_id) return;
+      const result = await cloudinary.uploader.destroy(image.public_id);
+      if (!["ok", "not_found"].includes(result.result))
+        throw new Error("Cloudinary deletion failed");
+    }),
+  );
+  const removed = images
+    .filter((_, index) => results[index].status === "fulfilled")
+    .map((image) => image._id);
+  if (removed.length)
+    await Gallery.updateOne(
+      { _id: id },
+      { $pull: { images: { _id: { $in: removed } } } },
+    );
+  if (results.some((result) => result.status === "rejected")) {
+    return res
+      .status(409)
+      .json({
+        message:
+          "Some images could not be deleted. Successfully deleted images were removed from the list. Retry to delete the remaining images.",
+      });
+  }
+  // Do not delete a folder if another request added images in the meantime.
+  const deleted = await Gallery.findOneAndDelete({
+    _id: id,
+    images: { $size: 0 },
+  });
+  if (!deleted)
+    return res
+      .status(409)
+      .json({
+        message: "Folder changed during deletion. Refresh and retry if needed.",
+      });
+  // Avoid deleting a Cloudinary folder path that may be shared or recreated.
+  return res.status(200).json({ message: "Folder successfully deleted" });
 };

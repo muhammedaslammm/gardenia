@@ -1,6 +1,8 @@
 import LeftCard from "./LeftCard";
-import convention_spaces from "../data/spaces";
+import explore from "../data/explore";
 import { Link } from "react-router-dom";
+
+const convention_spaces = explore.filter(item => item.category === "space");
 
 const Spaces = () => {
   return (
@@ -19,7 +21,7 @@ const Spaces = () => {
 
       <div className="grid  md:grid-cols-2 gap-10">
         {convention_spaces.map((space) => (
-          <Link to={`/spaces/${space.id}`}>
+          <Link key={space.slug} to={`/explore/${space.slug}`}>
             <LeftCard data={space} />
           </Link>
         ))}

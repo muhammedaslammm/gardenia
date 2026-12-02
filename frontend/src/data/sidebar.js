@@ -4,6 +4,8 @@ import {
   ChatCenteredDots,
   ImageSquare,
   Users,
+  Gear,
+  UserCircle,
 } from "phosphor-react";
 
 const sidebar = [
@@ -50,6 +52,24 @@ const sidebar = [
     sidebar_title: "Staff",
     page_title: "Client Staffs",
     icon: Users,
+    sidebar: true,
+  },
+  {
+    id: 6,
+    path: "/admin/venue-buffers",
+    slug: "venue-buffers",
+    sidebar_title: "Venue Buffers",
+    page_title: "Venue Buffers",
+    icon: Gear,
+    sidebar: true,
+  },
+  {
+    id: 7,
+    path: "/admin/account",
+    slug: "account",
+    sidebar_title: "Account",
+    page_title: "Account",
+    icon: UserCircle,
     sidebar: true,
   },
 ];
