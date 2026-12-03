@@ -25,7 +25,14 @@ export const getDates = async (req, res) => {
           as: "events",
         },
       },
-      { $lookup: { from: "blocks", localField: "blocks", foreignField: "_id", as: "blocks" } },
+      {
+        $lookup: {
+          from: "blocks",
+          localField: "blocks",
+          foreignField: "_id",
+          as: "blocks",
+        },
+      },
       {
         $project: {
           date: 1,
@@ -51,9 +58,18 @@ export const getDates = async (req, res) => {
           block_stat: 1,
         };
     if (date_result.blocks) {
-      Object.assign(date_result, getDateStats(date_result.events.filter(event => !event.cancelled), date_result.blocks));
+      Object.assign(
+        date_result,
+        getDateStats(
+          date_result.events.filter((event) => !event.cancelled),
+          date_result.blocks,
+        ),
+      );
       delete date_result.blocks;
-      for (const event of date_result.events) { delete event.date; delete event.stage; }
+      for (const event of date_result.events) {
+        delete event.date;
+        delete event.stage;
+      }
     }
     res.json({ date_result });
   } else {
@@ -61,8 +77,8 @@ export const getDates = async (req, res) => {
     month = parseInt(month);
     year = parseInt(year);
 
-    let month_start = new Date(year, month - 1, 1);
-    let month_end = new Date(year, month, 1);
+    let month_start = new Date(Date.UTC(year, month - 1, 1));
+    let month_end = new Date(Date.UTC(year, month, 1));
 
     let query = [{ $match: { date: { $gte: month_start, $lt: month_end } } }];
     let filter_query = [];
@@ -191,7 +207,14 @@ export const getDateBookings = async (req, res) => {
       },
     ])
   )[0];
-  if (data) Object.assign(data, getDateStats(data.events.filter(event => !event.cancelled), data.blocks));
+  if (data)
+    Object.assign(
+      data,
+      getDateStats(
+        data.events.filter((event) => !event.cancelled),
+        data.blocks,
+      ),
+    );
   return res.json({ data });
 };
 

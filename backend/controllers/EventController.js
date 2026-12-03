@@ -582,9 +582,9 @@ export const getEventsExcel = async (req, res) => {
   let events = await Event.aggregate([
     {
       $match: {
-        start_time: {
-          $gte: new Date(`${start_date}T00:00:00.000Z`),
-          $lte: new Date(`${end_date}T23:59:59.999Z`),
+        date: {
+          $gte: start_date,
+          $lte: end_date,
         },
       },
     },
@@ -651,8 +651,18 @@ export const getEventsExcel = async (req, res) => {
     worksheet.addRow({
       booking_number: event.booking_number,
       date: event.date,
-      start_time: dayjs(event.start_time).format("hh:mm a"),
-      end_time: dayjs(event.end_time).format("hh:mm a"),
+      start_time: new Date(event.start_time).toLocaleTimeString("en-IN", {
+        timeZone: "Asia/Kolkata",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+      }),
+      end_time: new Date(event.end_time).toLocaleTimeString("en-IN", {
+        timeZone: "Asia/Kolkata",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+      }),
       booker_name: event.contact_details.booker_name,
       phone_number: `${event.contact_details.phone_number_1}, ${event.contact_details.phone_number_2 || "-"}`,
       address: event.contact_details.address,
@@ -708,9 +718,9 @@ export const getPaymentsExcel = async (req, res) => {
   let events = await Event.aggregate([
     {
       $match: {
-        start_time: {
-          $gte: new Date(`${start_date}T00:00:00.000Z`),
-          $lte: new Date(`${end_date}T23:59:59.999Z`),
+        date: {
+          $gte: start_date,
+          $lte: end_date,
         },
       },
     },
@@ -745,7 +755,14 @@ export const getPaymentsExcel = async (req, res) => {
     event.payment.payment_timeline.forEach((payment) => {
       worksheet.addRow({
         date: getPaymentRecorder(payment)?.date
-          ? dayjs(getPaymentRecorder(payment).date).format("DD-MM-YYYY")
+          ? new Intl.DateTimeFormat("en-GB", {
+              timeZone: "Asia/Kolkata",
+              day: "2-digit",
+              month: "2-digit",
+              year: "numeric",
+            })
+              .format(new Date(getPaymentRecorder(payment).date))
+              .replaceAll("/", "-")
           : "-",
         booking_number: event.booking_number,
         customer_name: convertToUpperCase(event.customer_name),
