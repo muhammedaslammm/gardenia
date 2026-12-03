@@ -4,6 +4,7 @@ import {
   enquiryEmail,
   eventCancellationEmail,
   eventCreationEmail,
+  eventRescheduleEmail,
 } from "./resendEmailTemplates.js";
 dotenv.config();
 
@@ -98,20 +99,23 @@ export const sendEventRescheduleNotification = async ({
     );
     return;
   }
-  const time = (value) =>
-    new Intl.DateTimeFormat("en-IN", {
-      timeZone: "Asia/Kolkata",
-      hour: "numeric",
-      minute: "2-digit",
-    }).format(value);
+
   const resend = new Resend(process.env.RESEND_API_KEY);
+
   const { error } = await resend.emails.send({
     from:
       process.env.RESEND_SENDER_EMAIL ||
       "Gardenia Convention Center <onboarding@resend.dev>",
     to: process.env.RESEND_RECEIVER_EMAIL,
     subject: `Event Rescheduled #${booking_number}`,
-    text: `Booking #${booking_number} has been rescheduled from ${original_date} to ${date}. Timings: ${time(start_time)} – ${time(end_time)} (IST).`,
+    html: eventRescheduleEmail({
+      booking_number,
+      original_date,
+      date,
+      start_time,
+      end_time,
+    }),
   });
+
   if (error) throw new Error("Reschedule email delivery failed");
 };

@@ -11,6 +11,7 @@ const formatAmount = (amount) =>
 
 const formatDate = (value) =>
   new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -19,8 +20,10 @@ const formatDate = (value) =>
 
 const formatTime = (value) =>
   new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
     hour: "numeric",
     minute: "2-digit",
+    hour12: true,
   }).format(new Date(value));
 
 const formatContactValue = (value) =>
@@ -134,3 +137,51 @@ export const enquiryEmail = ({
       </div>
     </div>`;
 };
+
+export const eventRescheduleEmail = ({
+  booking_number,
+  original_date,
+  date,
+  start_time,
+  end_time,
+}) => `
+    <div style="background:#f5f5f5;padding:20px;font-family:Arial,sans-serif;color:#111827;">
+      <div style="max-width:600px;margin:auto;background:#fff;border:1px solid #e5e7eb;border-radius:6px;overflow:hidden;">
+        <div style="padding:16px 20px;background:#1d4ed8;color:#fff;">
+          <strong>Event Rescheduled - Booking #${escapeHtml(booking_number)}</strong>
+          <div style="font-size:12px;color:#bfdbfe;margin-top:4px;">Rescheduling Notification</div>
+        </div>
+
+        <div style="padding:20px;font-size:14px;line-height:1.6;">
+          An event with booking number
+          <strong>#${escapeHtml(booking_number)}</strong>
+          has been successfully rescheduled.
+
+          <hr style="border:0;border-top:1px solid #e5e7eb;">
+
+          <p><strong>Rescheduling Details</strong></p>
+
+          <p><strong>Booking Number:</strong> ${escapeHtml(booking_number)}</p>
+
+          <p><strong>Original Event Date:</strong> ${escapeHtml(formatDate(original_date))}</p>
+
+          <p style="color:#1d4ed8;">
+            <strong>New Event Date: ${escapeHtml(formatDate(date))}</strong>
+          </p>
+
+          <hr style="border:0;border-top:1px solid #e5e7eb;">
+
+          <p><strong>Event Timings (IST)</strong></p>
+
+          <p><strong>Start Time:</strong> ${escapeHtml(formatTime(start_time))}</p>
+
+          <p><strong>End Time:</strong> ${escapeHtml(formatTime(end_time))}</p>
+
+          <hr style="border:0;border-top:1px solid #e5e7eb;">
+
+          <p style="color:#6b7280;">
+            The booking remains active under the same booking number.
+          </p>
+        </div>
+      </div>
+    </div>`;
