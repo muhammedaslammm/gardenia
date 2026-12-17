@@ -5,11 +5,10 @@ import {
   updatePassword,
 } from "../controllers/AccountController.js";
 import { accountLimit } from "../middlewares/rateLimit.js";
-import { loginLimit, enquiryLimit } from "../middlewares/rateLimit.js";
+import { loginLimit } from "../middlewares/rateLimit.js";
 import { objectId, bodyObject } from "../utils/requestValidation.js";
 import express from "express";
 import {
-  clientEnquiry,
   deleteUser,
   getUsers,
   handleBlock,
@@ -36,7 +35,6 @@ router.post(
 );
 router.post("/users/login", loginLimit, bodyObject, userLogin);
 router.post("/users/logout", userLogout);
-router.post("/users/client-enquiry", enquiryLimit, bodyObject, clientEnquiry);
 router.get("/users", authenticate, ownerOnly, getUsers);
 router.get("/users/account", authenticate, ownerOnly, getAccount);
 router.patch(
